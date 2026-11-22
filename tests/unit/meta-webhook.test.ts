@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("signed Stripe webhook and Meta delivery", () => {
-  it("sends after the existing-donation path, using the original event time, and records acceptance", async () => {
+  it("sends alongside the existing-donation path, using the original event time, and records acceptance", async () => {
     expect((await POST(request())).status).toBe(200);
     expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000010);
     expect(mocks.update).toHaveBeenCalledWith("cs_webhook", {
@@ -72,6 +72,70 @@ describe("signed Stripe webhook and Meta delivery", () => {
     mocks.send.mockResolvedValue(false);
     expect((await POST(request())).status).toBe(200);
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("does not wait for a slow donation lookup before sending CAPI, but awaits both paths", async () => {
+    let finishLookup!: (value: { data: { id: string }; error: null }) => void;
+    mocks.maybeSingle.mockReset().mockImplementationOnce(() => new Promise(resolve => {
+      finishLookup = resolve;
+    })).mockResolvedValue({ data: null, error: null });
+
+    let finished = false;
+    const response = POST(request()).then(result => { finished = true; return result; });
+    await vi.waitFor(() => expect(mocks.update).toHaveBeenCalled());
+    expect(finished).toBe(false);
+    finishLookup({ data: { id: "donation-existing" }, error: null });
+    expect((await response).status).toBe(200);
+  });
+  it("delivers CAPI despite a database failure, and skips accepted CAPI on the accounting retry", async () => {
+    mocks.maybeSingle.mockReset().mockResolvedValueOnce({ data: null, error: { code: "database-unavailable" } });
+    expect((await POST(request())).status).toBe(500);
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+
+    mocks.retrieve.mockResolvedValue({ ...paidSession, metadata: { ...paidSession.metadata, meta_purchase_sent_at: "accepted" } });
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "donation-existing" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.send).toHaveBeenCalledTimes(1);
+  });
+  it("finishes pending accounting even when CAPI fails immediately", async () => {
+    let finishLookup!: (value: { data: { id: string }; error: null }) => void;
+    mocks.maybeSingle.mockReset().mockImplementationOnce(() => new Promise(resolve => {
+      finishLookup = resolve;
+    })).mockResolvedValue({ data: null, error: null });
+    mocks.send.mockRejectedValue(new Error("Meta CAPI unavailable"));
+    let finished = false;
+    const response = POST(request()).then(result => { finished = true; return result; });
+    await vi.waitFor(() => expect(mocks.send).toHaveBeenCalled());
+    expect(finished).toBe(false);
+    finishLookup({ data: { id: "donation-existing" }, error: null });
+    expect((await response).status).toBe(500);
+    expect(mocks.maybeSingle).toHaveBeenCalledTimes(2);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("retries a failed acceptance-marker write with the original event time", async () => {
+    mocks.update.mockRejectedValueOnce(new Error("Stripe unavailable"));
+    expect((await POST(request())).status).toBe(500);
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "donation-existing" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.send.mock.calls).toEqual([[paidSession, 1700000010], [paidSession, 1700000010]]);
+  });
+  it("keeps both failure causes visible when accounting and CAPI fail together", async () => {
+    const accountingError = new Error("Database unavailable");
+    const capiError = new Error("Meta CAPI unavailable");
+    mocks.maybeSingle.mockReset().mockRejectedValueOnce(accountingError);
+    mocks.send.mockRejectedValueOnce(capiError);
+    expect((await POST(request())).status).toBe(500);
+    const failure = vi.mocked(console.error).mock.calls.at(-1)?.[1];
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).errors).toEqual([accountingError, capiError]);
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+  it("also delivers asynchronously confirmed payments", async () => {
+    mocks.constructEvent.mockReturnValue({ type: "checkout.session.async_payment_succeeded", created: 1700000090, data: { object: paidSession } });
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000090);
   });
   it("does not send unpaid, missing-signature or invalid-signature events", async () => {
     mocks.constructEvent.mockReturnValueOnce({ type: "checkout.session.completed", data: { object: { ...paidSession, payment_status: "unpaid" } } });

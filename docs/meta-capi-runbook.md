@@ -128,6 +128,26 @@ and `meta_purchase_sent_at`. Review Ads Manager separately using the correct
 reporting range/timezone and attribution settings. Do not create unnecessary
 real charges or replay historical payments merely to populate reports.
 
+For latency investigations, use the signed paid event's `created` timestamp,
+not the Checkout Session's creation time or donation row's insertion time.
+Correlate that Session's Stripe API metadata-update log with the production
+webhook trace. `meta_purchase_sent_at` is written after an acknowledged Meta
+response; it bounds API acceptance, not Events Manager processing or ad
+attribution. Normalize all timestamps to UTC before comparing dashboards.
+
+Paid Checkout handling awaits accounting/receipts and CAPI concurrently. A
+failure in either path still returns 500 after both settle, retaining Stripe
+retries. An accepted CAPI marker suppresses resending on an accounting retry;
+ambiguous marker failures retain the same Purchase event ID.
+
+New successful sends log `Meta CAPI Purchase accepted` with `event_time`,
+`accepted_at`, `delivery_lag_ms`, and `request_duration_ms`. `event_ref` is the
+first 16 hexadecimal characters of SHA-256 of the Session ID, for private
+correlation without raw Checkout IDs or customer matching data. No accepted
+log is emitted for skipped, rejected or timed-out sends. Search this exact
+success message separately from delivery errors. Dashboard freshness is an
+aggregate signal and cannot replace a per-payment timing comparison.
+
 Create a dated record under `docs/` containing the target, revision, deployment,
 configuration names, redacted test results, unverified items, and rollback.
 Distinguish operator verification from user-reported success. Never include

@@ -182,6 +182,7 @@ export async function sendMetaPurchase(session: Stripe.Checkout.Session, paidAt:
     data: [buildMetaPurchase(session, paidAt)],
     ...(testCode ? { test_event_code: testCode } : {}),
   };
+  const requestStartedAt = Date.now();
   let response: Response;
   try {
     response = await fetch(`https://graph.facebook.com/${version}/${metaPixelId}/events`, {
@@ -198,5 +199,14 @@ export async function sendMetaPurchase(session: Stripe.Checkout.Session, paidAt:
   if (!response.ok || result?.events_received !== 1) {
     throw metaDeliveryFailure(response.status, result, accessToken);
   }
+  const acceptedAt = Date.now();
+  console.info("Meta CAPI Purchase accepted", {
+    // Correlate retries without logging Checkout IDs, matching data or tokens.
+    event_ref: hash(session.id).slice(0, 16),
+    event_time: paidAt,
+    accepted_at: new Date(acceptedAt).toISOString(),
+    delivery_lag_ms: acceptedAt - paidAt * 1000,
+    request_duration_ms: acceptedAt - requestStartedAt,
+  });
   return true;
 }

@@ -16,7 +16,7 @@ function session(overrides: Partial<Stripe.Checkout.Session> = {}) {
 }
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 
-afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("Meta matching data", () => {
   it("normalizes and hashes available identity, preserving actual browser identifiers", () => {
@@ -93,6 +93,7 @@ describe("Meta delivery", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
   it("keeps tokens out of URLs and accepts only an acknowledged event", async () => {
+    vi.spyOn(console, "info").mockImplementation(() => {});
     enable(); vi.stubEnv("META_TEST_EVENT_CODE", "TEST_EXAMPLE");
     const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify({ events_received: 1 }), { status: 200 }));
     vi.stubGlobal("fetch", fetch);
@@ -103,6 +104,28 @@ describe("Meta delivery", () => {
     expect(JSON.parse(options.body).test_event_code).toBe("TEST_EXAMPLE");
     fetch.mockResolvedValueOnce(new Response(JSON.stringify({ events_received: 0 }), { status: 200 }));
     await expect(sendMetaPurchase(session(), 1700000000)).rejects.toThrow("did not accept");
+  });
+  it("records acceptance latency without logging matching data, session IDs or response bodies", async () => {
+    enable();
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(Date, "now").mockReturnValueOnce(1700000002000).mockReturnValueOnce(1700000002077);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ events_received: 1, messages: ["private-response"] }), { status: 200 })));
+    expect(await sendMetaPurchase(session({ customer_email: "private@example.com" }), 1700000000)).toBe(true);
+    expect(log).toHaveBeenCalledWith("Meta CAPI Purchase accepted", {
+      event_ref: sha("cs_test_emq").slice(0, 16), event_time: 1700000000,
+      accepted_at: "2023-11-14T22:13:22.077Z", delivery_lag_ms: 2077, request_duration_ms: 77,
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/cs_test_emq|private|fake-unit-test-token/);
+  });
+  it("does not log acceptance when Meta rejects the event or times out", async () => {
+    enable();
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const fetch = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ events_received: 0 }), { status: 200 }))
+      .mockRejectedValueOnce(new Error("timeout"));
+    vi.stubGlobal("fetch", fetch);
+    await expect(sendMetaPurchase(session(), 1700000000)).rejects.toThrow();
+    await expect(sendMetaPurchase(session(), 1700000000)).rejects.toThrow();
+    expect(log).not.toHaveBeenCalled();
   });
   it("rejects errors for webhook retry without exposing Meta response bodies", async () => {
     enable();

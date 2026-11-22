@@ -768,24 +768,22 @@ case "checkout.session.async_payment_succeeded": {
     event.data
       .object as Stripe.Checkout.Session;
 
-  await handleCheckoutSessionCompleted(
-    session,
+  // Neither database/receipt work nor CAPI should delay the other until a
+  // Stripe retry. Await both paths, including when one fails, before replying.
+  const outcomes = await Promise.allSettled([
+    handleCheckoutSessionCompleted(session),
+    deliverCheckoutPurchase(session, event.created),
+  ]);
+  const failures = outcomes.filter(
+    (outcome): outcome is PromiseRejectedResult => outcome.status === "rejected",
   );
-
-  // Existing-donation branches must still reach delivery on webhook retries.
-  if (session.payment_status === "paid" && metaCapiEnabled()) {
-    const latestSession = await stripe.checkout.sessions.retrieve(session.id);
-    if (!latestSession.metadata?.meta_purchase_sent_at) {
-      const sent = await sendMetaPurchase(latestSession, event.created);
-      if (sent) {
-        // Webhook snapshots are immutable; read fresh metadata on every retry.
-        // Concurrent deliveries/timeouts share event_id for Meta deduplication.
-        await stripe.checkout.sessions.update(session.id, {
-          metadata: { meta_purchase_sent_at: new Date().toISOString() },
-        });
-      }
-    }
+  if (failures.length > 1) {
+    throw new AggregateError(
+      failures.map((failure) => failure.reason),
+      "Checkout accounting and Meta delivery failed.",
+    );
   }
+  if (failures.length === 1) throw failures[0].reason;
 
   break;
 }
@@ -836,6 +834,25 @@ case "invoice.payment_succeeded": {
 // =========================================================
 // CHECKOUT SESSION COMPLETED
 // =========================================================
+
+async function deliverCheckoutPurchase(
+  session: Stripe.Checkout.Session,
+  paidAt: number,
+): Promise<void> {
+  if (session.payment_status !== "paid" || !metaCapiEnabled()) return;
+
+  // Webhook snapshots are immutable; read fresh metadata on every retry.
+  const latestSession = await stripe.checkout.sessions.retrieve(session.id);
+  if (latestSession.metadata?.meta_purchase_sent_at) return;
+
+  const sent = await sendMetaPurchase(latestSession, paidAt);
+  if (sent) {
+    // Concurrent deliveries/timeouts share event_id for Meta deduplication.
+    await stripe.checkout.sessions.update(session.id, {
+      metadata: { meta_purchase_sent_at: new Date().toISOString() },
+    });
+  }
+}
 
 async function handleCheckoutSessionCompleted(
   session:
