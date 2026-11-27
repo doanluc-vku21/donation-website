@@ -37,18 +37,19 @@ export function DonationModalTrigger({
       locale,
     );
 
-  function openDonationModal() {
-    requestDonationModal();
+  function openDonationModal(event: React.MouseEvent<HTMLButtonElement>) {
+    requestDonationModal(event.nativeEvent);
   }
 
   return (
     <button
       type="button"
+      data-donation-trigger
       onClick={
         openDonationModal
       }
       className={
-        className
+        `${className} touch-manipulation`
       }
     >
       {showHeart && (

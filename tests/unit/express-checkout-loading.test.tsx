@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleCampaign } from "@/lib/sample-data";
 import { DONATION_MODAL_OPEN_EVENT } from "@/components/donation/donation-modal-events";
 import { DonationModalTrigger } from "@/components/donation/donation-modal-trigger";
+import { donationModalBootstrapScript } from "@/lib/donation-modal-bootstrap";
 import type { Currency } from "@/lib/currency";
 import { MANGO_SELLER_ONE_TIME_DONATION_OPTIONS } from "@/lib/mango-seller-campaign";
 import type { Campaign } from "@/lib/sample-data";
@@ -65,6 +66,40 @@ function response(id: string) {
 }
 
 describe("Apple Pay session loading", () => {
+  it("opens from a server-rendered Donate click made before any React button handler exists", async () => {
+    new Function(donationModalBootstrapScript)();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response("cs_native_early")));
+    const button = document.createElement("button");
+    button.setAttribute("data-donation-trigger", "");
+    document.body.appendChild(button);
+    button.click();
+    button.remove();
+    mountModal(); await advance(1);
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await advance(1);
+    expect(screen.getByTestId("wallet-session")).toHaveTextContent("cs_native_early_secret");
+  });
+
+  it("does not reset the current form when another open event arrives", async () => {
+    navigation.pathname = "/help-gaza";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response("cs_repeat_open")));
+    mountModal(); openModal(); await advance(1);
+    fireEvent.click(screen.getByRole("button", { name: /Pay.*Card/ }));
+    expect(screen.getByRole("heading", { name: "Make your gift go even further" })).toBeVisible();
+    openModal(); await advance(1);
+    expect(screen.getByRole("heading", { name: "Make your gift go even further" })).toBeVisible();
+  });
+
+  it("still opens if speculative Stripe initialization throws synchronously", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Windows NT 10.0)");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response("cs_warmup_failure")));
+    stripePreparation.prepare.mockImplementationOnce(() => { throw new Error("Initialization blocked"); });
+    mountModal(); openModal(); await advance(1);
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(screen.getByRole("button", { name: /Pay.*Card/ })).toBeEnabled();
+  });
+
   it("honors a Donate tap before the separate modal mounts", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response("cs_early_tap")));
     render(<DonationModalTrigger locale="en" />);

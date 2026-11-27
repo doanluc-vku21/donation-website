@@ -4,6 +4,7 @@ import { MetaAttribution } from "@/components/analytics/meta-attribution";
 import { metaBrowserPixelIds } from "@/lib/meta/config";
 import { metaPixelLoaderScript, metaPixelQueueScript } from "@/lib/meta/pixel-bootstrap";
 import { applePayBootstrapScript } from "@/lib/stripe/apple-pay-bootstrap";
+import { donationModalBootstrapScript } from "@/lib/donation-modal-bootstrap";
 
 import "./globals.css";
 
@@ -21,6 +22,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        <Script id="donation-intent-capture" strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: donationModalBootstrapScript }} />
         <link rel="preconnect" href="https://js.stripe.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://api.stripe.com" crossOrigin="anonymous" />
         <Script id="apple-pay-sdk-preload" strategy="beforeInteractive"

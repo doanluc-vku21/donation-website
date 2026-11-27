@@ -20,6 +20,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -212,6 +213,7 @@ export function DonationModal({
     open,
     setOpen,
   ] = useState(false);
+  const openRef = useRef(false);
 
   const [checkoutGeneration, setCheckoutGeneration] = useState(0);
 
@@ -441,13 +443,10 @@ export function DonationModal({
   }, [disableExpressPrefetch, prefetchExpressCheckout]);
 
   function openModal() {
-    if (!disableExpressPrefetch) prepareStripe();
-    /*
-     * Also warm on the actual interaction in case the user
-     * clicks before the short background prefetch fires.
-     */
-    prefetchExpressCheckout();
-
+    // Early native capture and React event replay can both reach this listener.
+    // Repeated taps must not restart a form the donor has already opened.
+    if (openRef.current) return;
+    openRef.current = true;
     setStep(
       "amount",
     );
@@ -455,9 +454,18 @@ export function DonationModal({
     setOpen(
       true,
     );
+
+    // Showing the form must not depend on speculative payment initialization.
+    try {
+      if (!disableExpressPrefetch) prepareStripe();
+      prefetchExpressCheckout();
+    } catch {
+      console.warn("Donation payment warm-up could not start.");
+    }
   }
 
   function closeModal() {
+    openRef.current = false;
     setOpen(
       false,
     );
