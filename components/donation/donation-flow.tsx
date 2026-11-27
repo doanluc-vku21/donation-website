@@ -1,10 +1,12 @@
 "use client";
 
 import { metaCheckoutFetch } from "@/lib/meta/client";
+import { requestExpressCheckout } from "@/lib/stripe/express-checkout-client";
 import { areDonorNamesOptional, getDonationPageMinimumUsdCents, isMonthlyOnlyDonationPage, isStandardUpsellDonationPage, sortsDonationOptionsDescending } from "@/lib/donation-page-policy";
 import { getExpressCheckoutKey } from "@/lib/stripe/express-checkout-key";
 import { beginWalletTiming, currentWalletTiming, recordWalletTiming } from "@/lib/stripe/wallet-diagnostics";
 import { WalletDiagnostics } from "./wallet-diagnostics";
+import { WalletLoadingStatus } from "@/components/donation/wallet-loading-status";
 import { prepareStripe } from "@/lib/stripe/client";
 import { getWalletPlatform } from "@/lib/stripe/wallet-platform";
 import { CardApplePayIcons } from "@/components/donation/card-apple-pay-icons";
@@ -895,6 +897,8 @@ export function DonationFlow({
   const pendingExpressLoadRef = useRef<(() => void) | null>(null);
   const amountUpdatersRef = useRef(new Map<string, (amountCents: number) => Promise<void>>());
   const amountMutationRef = useRef<string | null>(null);
+  const [expressFailureKey, setExpressFailureKey] = useState("");
+  const [expressRetry, setExpressRetry] = useState(0);
   const failedAmountKeyRef = useRef("");
   const mountedExpressRef = useRef(true);
   useEffect(() => {
@@ -1853,6 +1857,7 @@ export function DonationFlow({
               return;
             }
             recordWalletTiming("session_start", timingTrace);
+            setExpressFailureKey("");
             setExpressLoading(
 
               true,
@@ -1900,137 +1905,17 @@ export function DonationFlow({
             // A failed warm-up must not leave the wallet permanently loading.
             if (!data) {
 
-              const response =
-
-                await metaCheckoutFetch(
-
-                  "/api/stripe/express-checkout",
-
-                  {
-
-                    method:
-
-                      "POST",
-
-
-
-                    headers: {
-
-                      "Content-Type":
-
-                        "application/json",
-
-                    },
-
-
-
-                    signal:
-
-                      controller.signal,
-
-
-
-                    body:
-
-                      JSON.stringify(
-
-                        {
-
-                          campaignId:
-
-                            campaign.id,
-
-
-
-                          campaignSlug:
-
-                            campaign.slug,
-
-
-
-                          campaignPath:
-
-                            pathname,
-
-
-
-                          amountCents:
-
-                            amount,
-
-
-
-                          currency,
-
-
-
-                          coverFee,
-
-
-
-                          frequency,
-
-
-
-                          locale,
-
-
-
-                          displayPublicly:
-
-                            !isAnonymous,
-
-                        },
-
-                      ),
-
-                  },
-
-                );
-
-
-
-              const responseData =
-
-                await response.json();
-
-
-
-              if (
-
-                !response.ok ||
-
-                !responseData.clientSecret ||
-
-                !responseData.sessionId
-
-              ) {
-
-                throw new Error(
-
-                  responseData.error ??
-
-                    "Unable to load express checkout.",
-
-                );
-
-              }
-
-
-
-              data = {
-                updateContext: typeof responseData.updateContext === "string" ? responseData.updateContext : undefined,
-
-                clientSecret:
-
-                  responseData.clientSecret,
-
-
-                sessionId:
-
-                  responseData.sessionId,
-
-              };
+              data = await requestExpressCheckout({
+                campaignId: campaign.id,
+                campaignSlug: campaign.slug,
+                campaignPath: pathname,
+                amountCents: amount,
+                currency,
+                coverFee,
+                frequency,
+                locale,
+                displayPublicly: !isAnonymous,
+              }, controller.signal);
 
             }
 
@@ -2169,6 +2054,7 @@ export function DonationFlow({
 
 
             recordWalletTiming("session_failed", timingTrace);
+            setExpressFailureKey(desiredExpressKey);
             console.error(
 
               "Express checkout session failed:",
@@ -2243,6 +2129,8 @@ export function DonationFlow({
     desiredExpressKey,
 
     expressReuseKey,
+
+    expressRetry,
 
     expressSessions,
 
@@ -4155,13 +4043,7 @@ function resetCheckoutSession() {
             <div
               aria-busy={hasValidAmount && expressLoading}
 
-              className="
-
-                relative
-
-                min-h-[48px]
-
-              "
+              className={`relative ${expressLoading ? "min-h-[88px]" : "min-h-[48px]"}`}
 
             >
 
@@ -4519,15 +4401,19 @@ function resetCheckoutSession() {
 
 
               {hasValidAmount && expressLoading && (
-                <div role="status" aria-live="polite" className="absolute inset-0 z-[20] flex items-center justify-center gap-2 rounded-[12px] bg-[#eef1ed] px-3 text-sm text-[#45534b]">
-                  <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-[#b8c5bc] border-t-[#24543d]" />
-                  <span className="text-center leading-tight">
-                    <span className="block">{previousActiveExpressKey ? t.walletAmountUpdating : walletPlatform === "ios" ? t.applePayPreparing : walletPlatform === "android" ? t.googlePayPreparing : t.walletPreparing}</span>
-                    {!previousActiveExpressKey && <span className="mt-1 block text-xs text-[#68726c]">{t.walletPreparingHint}</span>}
-                  </span>
-                </div>
+                <WalletLoadingStatus key={desiredExpressKey} locale={locale} platform={walletPlatform} updating={!!previousActiveExpressKey} />
               )}
             </div>
+
+            {hasValidAmount && !expressLoading && expressFailureKey === desiredExpressKey && (
+              <div className="mt-2 text-center text-xs leading-5 text-[#56675e]">
+                <p role="status">{t.walletLoadFailed}</p>
+                <button type="button" className="min-h-[44px] px-3 font-semibold underline underline-offset-2"
+                  onClick={() => { setExpressFailureKey(""); setExpressRetry((current) => current + 1); }}>
+                  {t.retryWallet}
+                </button>
+              </div>
+            )}
 
 
 
@@ -5698,6 +5584,7 @@ function resetCheckoutSession() {
 
 
         <DonationPayment
+          frequency={frequency}
 
           email={email}
 
@@ -7101,6 +6988,7 @@ function resetCheckoutSession() {
           checkoutTotalMinor != null && (
 
             <DonationPayment
+              frequency={frequency}
 
               email={email}
 
@@ -7763,6 +7651,7 @@ function resetCheckoutSession() {
         checkoutTotalMinor != null && (
 
           <DonationPayment
+            frequency={frequency}
 
             email={email}
 

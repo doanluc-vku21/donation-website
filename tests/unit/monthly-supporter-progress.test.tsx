@@ -62,7 +62,7 @@ describe("monthly supporter progress", () => {
     expect(screen.queryByText(/raised/)).not.toBeInTheDocument();
   });
 
-  it("tucks the sticky bar away while the page moves down and returns on the way up", () => {
+  it("keeps Donate reachable during slow downward scrolling, at the bottom, and while scrolling up", () => {
     let intersection!: IntersectionObserverCallback;
     vi.stubGlobal("IntersectionObserver", class {
       constructor(callback: IntersectionObserverCallback) { intersection = callback; }
@@ -81,11 +81,20 @@ describe("monthly supporter progress", () => {
     };
 
     scrollTo(400);
-    expect(bar!.className).toContain("translate-y-[130%]");
+    for (let y = 401; y <= 480; y += 2) scrollTo(y);
+    expect(screen.getByRole("button", { name: "Donate" })).toBeVisible();
+    expect(bar!.className).not.toContain("pointer-events-none");
+    expect(bar!.className).not.toContain("translate-y-[130%]");
+
+    scrollTo(2400);
+    expect(screen.getByRole("button", { name: "Donate" })).toBeVisible();
 
     scrollTo(320);
-    expect(bar!.className).toContain("translate-y-0");
     expect(bar!.className).not.toContain("translate-y-[130%]");
+
+    // The inline button becomes available again when scrolling back to it.
+    act(() => { intersection([{ isIntersecting: true, boundingClientRect: { bottom: 300 } } as IntersectionObserverEntry], {} as IntersectionObserver); });
+    expect(container.querySelector("div.fixed")).toBeNull();
   });
 
   it("preserves amount progress when a page has no supporter goal", () => {

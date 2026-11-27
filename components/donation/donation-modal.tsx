@@ -1,5 +1,5 @@
 "use client";
-import { metaCheckoutFetch } from "@/lib/meta/client";
+import { requestExpressCheckout } from "@/lib/stripe/express-checkout-client";
 import { isMonthlyOnlyDonationPage } from "@/lib/donation-page-policy";
 import { getExpressCheckoutKey } from "@/lib/stripe/express-checkout-key";
 import { shouldPrewarmApplePay } from "@/lib/stripe/wallet-platform";
@@ -61,6 +61,7 @@ import {
 
 import {
   DONATION_MODAL_OPEN_EVENT,
+  consumeDonationModalRequest,
 } from "./donation-modal-events";
 
 type DonationStep =
@@ -145,72 +146,17 @@ function getOrCreateExpressPrefetch({
 
   if (!promise) {
     promise =
-      metaCheckoutFetch(
-        "/api/stripe/express-checkout",
-        {
-          method:
-            "POST",
-
-          headers: {
-            "Content-Type":
-              "application/json",
-          },
-
-          body:
-            JSON.stringify(
-              {
-                campaignId,
-
-                campaignSlug,
-
-                campaignPath,
-
-                amountCents:
-                  amount,
-
-                currency,
-
-                coverFee:
-                  false,
-
-                frequency,
-
-                locale,
-
-                displayPublicly:
-                  true,
-              },
-            ),
-        },
-      )
-        .then(
-          async (
-            response,
-          ) => {
-            const data =
-              await response.json();
-
-            if (
-              !response.ok ||
-              !data.clientSecret ||
-              !data.sessionId
-            ) {
-              throw new Error(
-                data.error ??
-                  "Unable to prefetch express checkout.",
-              );
-            }
-
-            return {
-              updateContext: typeof data.updateContext === "string" ? data.updateContext : undefined,
-              clientSecret:
-                data.clientSecret as string,
-
-              sessionId:
-                data.sessionId as string,
-            };
-          },
-        )
+      requestExpressCheckout({
+        campaignId,
+        campaignSlug,
+        campaignPath,
+        amountCents: amount,
+        currency,
+        coverFee: false,
+        frequency,
+        locale,
+        displayPublicly: true,
+      })
         .catch(
           (
             error,
@@ -531,6 +477,7 @@ export function DonationModal({
   }
 
   const handleOpenDonationModal = useEffectEvent(() => {
+    consumeDonationModalRequest();
     openModal();
   });
 
@@ -539,8 +486,12 @@ export function DonationModal({
       DONATION_MODAL_OPEN_EVENT,
       handleOpenDonationModal,
     );
+    const replay = window.setTimeout(() => {
+      if (consumeDonationModalRequest()) handleOpenDonationModal();
+    }, 0);
 
     return () => {
+      window.clearTimeout(replay);
       window.removeEventListener(
         DONATION_MODAL_OPEN_EVENT,
         handleOpenDonationModal,

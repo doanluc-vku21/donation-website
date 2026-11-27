@@ -13,7 +13,7 @@ import {
 } from "@/lib/ui-translations";
 
 import {
-  DONATION_MODAL_OPEN_EVENT,
+  requestDonationModal,
 } from "./donation-modal-events";
 
 type DonationModalTriggerProps = {
@@ -38,11 +38,7 @@ export function DonationModalTrigger({
     );
 
   function openDonationModal() {
-    window.dispatchEvent(
-      new Event(
-        DONATION_MODAL_OPEN_EVENT,
-      ),
-    );
+    requestDonationModal();
   }
 
   return (

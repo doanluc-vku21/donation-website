@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useEffect, useEffectEvent, type PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Currency } from "@/lib/currency";
+import { locales } from "@/lib/i18n";
 import { sampleCampaign } from "@/lib/sample-data";
 
 const navigation = vi.hoisted(() => ({ pathname: "/akram-shake-2" }));
@@ -11,7 +12,7 @@ vi.mock("@/lib/stripe/client", () => ({ getStripePromise: () => Promise.resolve(
 vi.mock("@stripe/react-stripe-js/checkout", () => ({
   CheckoutElementsProvider: ({ children }: PropsWithChildren) => children,
   useCheckoutElements: () => ({ type: "success", checkout: { confirm: stripe.confirm } }),
-  PaymentElement: () => <div data-testid="card-fields" />,
+  PaymentElement: ({ options }: { options?: { terms?: { card?: string } } }) => <div data-testid="card-fields" data-card-terms={options?.terms?.card ?? "auto"} />,
   ContactDetailsElement: () => <input aria-label="Stripe contact email" type="email" required />,
 }));
 vi.mock("@/components/donation/donation-express-checkout", () => ({
@@ -38,8 +39,35 @@ async function advance(ms = 500) {
 }
 
 describe("card payment email confirmation", () => {
+  it("keeps monthly authorization and the actual charged total in sync without affecting one-time terms", () => {
+    const props = { clientSecret: "unit_secret", locale: "en" as const, email: "donor@example.com", onBack: vi.fn() };
+    const { rerender } = render(<DonationPayment {...props} frequency="monthly" amountLabel="$25.00" preloadOnly />);
+    expect(screen.getByTestId("card-fields")).toHaveAttribute("data-card-terms", "never");
+    expect(stripe.confirm).not.toHaveBeenCalled();
+
+    // Opening the preloaded form must show the updated fee-inclusive total.
+    rerender(<DonationPayment {...props} frequency="monthly" amountLabel="£28.50" />);
+    expect(screen.getByText("You authorize a monthly donation of £28.50 until canceled. Cancel anytime.")).toBeVisible();
+    expect(screen.queryByText(/monthly donation of \$25/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Donate £28.50" })).toBeEnabled();
+
+    rerender(<DonationPayment {...props} frequency="one_time" amountLabel="£28.50" />);
+    expect(screen.getByTestId("card-fields")).toHaveAttribute("data-card-terms", "auto");
+    expect(screen.queryByText(/You authorize a monthly donation/)).not.toBeInTheDocument();
+    expect(stripe.confirm).not.toHaveBeenCalled();
+  });
+
+  it.each(locales)("renders the monthly authorization in %s with the correct text direction", (locale) => {
+    const { container } = render(<DonationPayment clientSecret="unit_secret" frequency="monthly" locale={locale} email="donor@example.com" amountLabel="€30.50" onBack={vi.fn()} />);
+    const authorization = screen.getByText(/€30.50/, { selector: "p" });
+    expect(authorization).toBeVisible();
+    expect(authorization).not.toHaveTextContent("{amount}");
+    expect(container.querySelector("section")).toHaveAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    expect(screen.getByTestId("card-fields")).toHaveAttribute("data-card-terms", "never");
+  });
+
   it("passes the latest donor email to a preloaded payment without automatically confirming", async () => {
-    const props = { clientSecret: "unit_secret", locale: "en" as const, amountLabel: "$25.00", onBack: vi.fn() };
+    const props = { clientSecret: "unit_secret", frequency: "one_time" as const, locale: "en" as const, amountLabel: "$25.00", onBack: vi.fn() };
     const { rerender } = render(<DonationPayment {...props} email="" preloadOnly />);
     expect(stripe.confirm).not.toHaveBeenCalled();
     rerender(<DonationPayment {...props} email="  donor@example.com  " />);
@@ -49,14 +77,14 @@ describe("card payment email confirmation", () => {
   });
 
   it("lets Stripe collect the required contact email when the optional donor form was skipped", async () => {
-    render(<DonationPayment clientSecret="unit_secret" locale="en" email="" amountLabel="$10.00" onBack={vi.fn()} />);
+    render(<DonationPayment frequency="one_time" clientSecret="unit_secret" locale="en" email="" amountLabel="$10.00" onBack={vi.fn()} />);
     expect(screen.getByRole("textbox", { name: "Stripe contact email" })).toBeRequired();
     expect(stripe.confirm).not.toHaveBeenCalled();
   });
 
   it("retains the donor email and restores the payment button after Stripe declines", async () => {
     stripe.confirm.mockResolvedValueOnce({ type: "error", error: { message: "Card was declined" } });
-    render(<DonationPayment clientSecret="unit_secret" locale="en" email="donor@example.com" amountLabel="$25.00" onBack={vi.fn()} />);
+    render(<DonationPayment frequency="one_time" clientSecret="unit_secret" locale="en" email="donor@example.com" amountLabel="$25.00" onBack={vi.fn()} />);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Donate $25.00" })); });
     expect(screen.getByRole("alert")).toHaveTextContent("Card was declined");
     expect(screen.getByRole("button", { name: "Donate $25.00" })).toBeEnabled();
@@ -98,6 +126,13 @@ describe.each(["/akram-shake-2", "/help-mango-seller", "/help-mango-seller-1", "
     fireEvent.change(screen.getByRole("textbox", { name: /Email address/ }), { target: { value: "donor@example.com" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Continue to secure checkout" })); });
     expect(screen.getByRole("heading", { name: "Payment" })).toBeVisible();
+    const checkout = JSON.parse(String(vi.mocked(fetch).mock.calls.find(([url]) => url === "/api/stripe/checkout")?.[1]?.body));
+    expect(screen.getByTestId("card-fields")).toHaveAttribute("data-card-terms", checkout.frequency === "monthly" ? "never" : "auto");
+    if (checkout.frequency === "monthly") {
+      expect(screen.getByText(/You authorize a monthly donation/)).toBeVisible();
+    } else {
+      expect(screen.queryByText(/You authorize a monthly donation/)).not.toBeInTheDocument();
+    }
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^Donate / })); });
     expect(stripe.confirm).toHaveBeenCalledExactlyOnceWith({ email: "donor@example.com" });
   }

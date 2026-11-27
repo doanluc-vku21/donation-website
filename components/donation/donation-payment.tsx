@@ -22,6 +22,7 @@ import {
 import type {
   Locale,
 } from "@/lib/i18n";
+import type { DonationFrequency } from "@/lib/sample-data";
 
 const paymentLabels = {
   en: {
@@ -48,6 +49,8 @@ const paymentLabels = {
 
     loading:
       "Loading secure payment...",
+    monthlyAuthorization:
+      "You authorize a monthly donation of {amount} until canceled. Cancel anytime.",
   },
 
   fr: {
@@ -74,6 +77,8 @@ const paymentLabels = {
 
     loading:
       "Chargement du paiement sécurisé...",
+    monthlyAuthorization:
+      "Vous autorisez un don mensuel de {amount} jusqu’à résiliation. Annulation à tout moment.",
   },
 
   de: {
@@ -100,6 +105,8 @@ const paymentLabels = {
 
     loading:
       "Sichere Zahlung wird geladen...",
+    monthlyAuthorization:
+      "Sie autorisieren eine monatliche Spende von {amount} bis zur Kündigung. Jederzeit kündbar.",
   },
 
   es: {
@@ -126,6 +133,8 @@ const paymentLabels = {
 
     loading:
       "Cargando pago seguro...",
+    monthlyAuthorization:
+      "Autorizas una donación mensual de {amount} hasta que la canceles. Puedes cancelar en cualquier momento.",
   },
 
   ar: {
@@ -152,6 +161,8 @@ const paymentLabels = {
 
     loading:
       "جارٍ تحميل الدفع الآمن...",
+    monthlyAuthorization:
+      "أنت تفوّض تبرعًا شهريًا بقيمة {amount} حتى الإلغاء. يمكنك الإلغاء في أي وقت.",
   },
 } satisfies Record<
   Locale,
@@ -173,6 +184,8 @@ type DonationPaymentProps = {
   amountLabel:
     string;
 
+  frequency: DonationFrequency;
+
   onBack:
     () => void;
 
@@ -186,6 +199,7 @@ export function DonationPayment({
   email,
   locale,
   amountLabel,
+  frequency,
   onBack,
   preloadOnly = false,
   onReady,
@@ -241,6 +255,7 @@ export function DonationPayment({
           amountLabel={
             amountLabel
           }
+          frequency={frequency}
           onBack={
             onBack
           }
@@ -257,6 +272,7 @@ function PaymentForm({
   email,
   locale,
   amountLabel,
+  frequency,
   onBack,
   onReady,
 }: {
@@ -267,6 +283,8 @@ function PaymentForm({
 
   amountLabel:
     string;
+
+  frequency: DonationFrequency;
 
   onBack:
     () => void;
@@ -504,7 +522,11 @@ function PaymentForm({
             bg-white
           "
         >
-          <PaymentElement />
+          <PaymentElement
+            // Replace only the card mandate with the localized authorization
+            // beside our submit button. Other payment methods keep Stripe terms.
+            options={frequency === "monthly" ? { terms: { card: "never" } } : undefined}
+          />
         </div>
 
         {error && (
@@ -523,6 +545,12 @@ function PaymentForm({
             {
               error
             }
+          </p>
+        )}
+
+        {frequency === "monthly" && (
+          <p className="mt-3 text-[12px] leading-5 text-[#56675e]">
+            {labels.monthlyAuthorization.replace("{amount}", amountLabel)}
           </p>
         )}
 

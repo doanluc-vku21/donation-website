@@ -3,13 +3,14 @@ import { useEffect, useEffectEvent, type ImgHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sampleCampaign } from "@/lib/sample-data";
 import { DONATION_MODAL_OPEN_EVENT } from "@/components/donation/donation-modal-events";
+import { DonationModalTrigger } from "@/components/donation/donation-modal-trigger";
 import type { Currency } from "@/lib/currency";
 import { MANGO_SELLER_ONE_TIME_DONATION_OPTIONS } from "@/lib/mango-seller-campaign";
 import type { Campaign } from "@/lib/sample-data";
 import { withStreetVendorDonationOptions } from "@/lib/street-vendor-campaign";
 
 const navigation = vi.hoisted(() => ({ pathname: "/gaza-food" }));
-const walletReadiness = vi.hoisted(() => ({ available: true, update: undefined as undefined | ((amount: number) => Promise<void>) }));
+const walletReadiness = vi.hoisted(() => ({ reportReady: true, available: true, update: undefined as undefined | ((amount: number) => Promise<void>) }));
 const stripePreparation = vi.hoisted(() => ({ prepare: vi.fn() }));
 const walletAvailability = vi.hoisted(() => new Map<string, (available: boolean) => void>());
 vi.mock("@/lib/stripe/client", () => ({ prepareStripe: stripePreparation.prepare }));
@@ -26,6 +27,7 @@ function MockWallet({ clientSecret, onAvailabilityChange, onAmountUpdater }: { c
     return () => { walletAvailability.delete(clientSecret); };
   }, [clientSecret, onAvailabilityChange]);
   const reportReady = useEffectEvent(() => {
+    if (!walletReadiness.reportReady) return;
     onAvailabilityChange?.(walletReadiness.available);
     if (walletReadiness.update) onAmountUpdater?.(walletReadiness.update);
   });
@@ -40,6 +42,7 @@ import { DonationModal } from "@/components/donation/donation-modal";
 
 beforeEach(() => {
   vi.useFakeTimers(); navigation.pathname = "/gaza-food"; walletReadiness.available = true; walletReadiness.update = undefined;
+  walletReadiness.reportReady = true;
   stripePreparation.prepare.mockClear();
   walletAvailability.clear();
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");
@@ -62,6 +65,58 @@ function response(id: string) {
 }
 
 describe("Apple Pay session loading", () => {
+  it("honors a Donate tap before the separate modal mounts", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response("cs_early_tap")));
+    render(<DonationModalTrigger locale="en" />);
+    fireEvent.click(screen.getByRole("button", { name: "Donate" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    mountModal();
+    await advance(1);
+    expect(screen.getByRole("dialog")).toBeVisible();
+    await advance(1);
+    expect(screen.getByTestId("wallet-session")).toHaveTextContent("cs_early_tap_secret");
+  });
+
+  it("keeps the same slow wallet mounted and accepts its late availability without requiring a reload", async () => {
+    walletReadiness.reportReady = false;
+    const fetch = vi.fn().mockResolvedValue(response("cs_slow_sdk"));
+    vi.stubGlobal("fetch", fetch);
+    mountModal(); openModal(); await advance(1);
+    const wallet = screen.getByTestId("wallet-session");
+    await advance(8000);
+    expect(screen.getByText(/Wallet payment is taking longer than expected/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /Pay.*Card/ })).toBeEnabled();
+    await advance(15_000);
+    act(() => { walletAvailability.get("cs_slow_sdk_secret")!(true); });
+    expect(screen.getByTestId("wallet-session")).toBe(wallet);
+    expect(wallet.closest("[inert]")).toBeNull();
+    expect(screen.queryByText(/Getting Apple Pay ready/)).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a timed-out request only on intent and ignores the old late response", async () => {
+    navigation.pathname = "/help-gaza";
+    let resolveOld!: (response: Response) => void;
+    const fetch = vi.fn().mockImplementation(() => new Promise<Response>((resolve) => { resolveOld = resolve; }));
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mountModal(); openModal(); await advance(1);
+    // The shared warm-up expires, followed by one foreground recovery request.
+    await advance(30_001);
+    expect(screen.getByText(/Wallet payment could not load/)).toBeVisible();
+    expect(screen.getByRole("button", { name: /Pay.*Card/ })).toBeEnabled();
+    const attempts = fetch.mock.calls.length;
+    await advance(30_000);
+    expect(fetch).toHaveBeenCalledTimes(attempts);
+    fetch.mockResolvedValueOnce(response("cs_manual_retry"));
+    fireEvent.click(screen.getByRole("button", { name: "Retry wallet" }));
+    await advance(1);
+    expect(screen.getByTestId("wallet-session")).toHaveTextContent("cs_manual_retry_secret");
+    await act(async () => { resolveOld(response("cs_old_late")); });
+    expect(screen.queryByText("cs_old_late_secret")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Wallet payment could not load/)).not.toBeInTheDocument();
+  });
+
   it("warms the recommended $100 wallet and shows all six descending street-vendor amounts for both frequencies", async () => {
     navigation.pathname = "/help-street-vendor";
     let sessionIndex = 0;

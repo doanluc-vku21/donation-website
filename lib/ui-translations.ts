@@ -117,6 +117,9 @@ export type UiTranslations = {
   applePayPreparing: string;
   googlePayPreparing: string;
   walletPreparingHint: string;
+  walletDelayedHint: string;
+  walletLoadFailed: string;
+  retryWallet: string;
   walletAmountUpdating: string;
   continueSecureCheckout: string;
   continueSecurePayment: string;
@@ -354,6 +357,9 @@ const en: UiTranslations = {
   applePayPreparing: "Getting Apple Pay ready...",
   googlePayPreparing: "Getting Google Pay ready...",
   walletPreparingHint: "This may take a few seconds.",
+  walletDelayedHint: "Wallet payment is taking longer than expected. You can use the card button below while it loads.",
+  walletLoadFailed: "Wallet payment could not load. Please retry or use the card button below.",
+  retryWallet: "Retry wallet",
   walletAmountUpdating: "Updating payment amount...",
 
   continueSecureCheckout:
@@ -625,6 +631,9 @@ const fr: UiTranslations = {
   googlePayPreparing: "Préparation de Google Pay...",
   applePayPreparing: "Préparation d’Apple Pay...",
   walletPreparingHint: "Cela peut prendre quelques secondes.",
+  walletDelayedHint: "Le paiement par portefeuille prend plus de temps que prévu. Vous pouvez utiliser le bouton de paiement par carte ci-dessous.",
+  walletLoadFailed: "Le paiement par portefeuille n’a pas pu se charger. Réessayez ou utilisez le bouton de paiement par carte ci-dessous.",
+  retryWallet: "Réessayer le portefeuille",
   walletAmountUpdating: "Mise à jour du montant...",
 
   continueSecureCheckout:
@@ -890,6 +899,9 @@ const de: UiTranslations = {
   googlePayPreparing: "Google Pay wird vorbereitet...",
   applePayPreparing: "Apple Pay wird vorbereitet...",
   walletPreparingHint: "Dies kann einige Sekunden dauern.",
+  walletDelayedHint: "Die Wallet-Zahlung dauert länger als erwartet. Sie können währenddessen unten per Karte spenden.",
+  walletLoadFailed: "Die Wallet-Zahlung konnte nicht geladen werden. Versuchen Sie es erneut oder nutzen Sie unten die Kartenzahlung.",
+  retryWallet: "Wallet erneut laden",
   walletAmountUpdating: "Zahlungsbetrag wird aktualisiert...",
 
   continueSecureCheckout:
@@ -1155,6 +1167,9 @@ const es: UiTranslations = {
   googlePayPreparing: "Preparando Google Pay...",
   applePayPreparing: "Preparando Apple Pay...",
   walletPreparingHint: "Esto puede tardar unos segundos.",
+  walletDelayedHint: "El pago con la billetera está tardando más de lo esperado. Puedes usar el botón de tarjeta de abajo mientras carga.",
+  walletLoadFailed: "No se pudo cargar el pago con la billetera. Inténtalo de nuevo o usa el botón de tarjeta de abajo.",
+  retryWallet: "Reintentar billetera",
   walletAmountUpdating: "Actualizando el importe...",
 
   continueSecureCheckout:
@@ -1420,6 +1435,9 @@ const ar: UiTranslations = {
   googlePayPreparing: "جارٍ تجهيز Google Pay...",
   applePayPreparing: "جارٍ تجهيز Apple Pay...",
   walletPreparingHint: "قد يستغرق ذلك بضع ثوانٍ.",
+  walletDelayedHint: "يستغرق تحميل الدفع بالمحفظة وقتًا أطول من المتوقع. يمكنك استخدام زر الدفع بالبطاقة أدناه أثناء الانتظار.",
+  walletLoadFailed: "تعذر تحميل الدفع بالمحفظة. أعد المحاولة أو استخدم زر الدفع بالبطاقة أدناه.",
+  retryWallet: "إعادة تحميل المحفظة",
   walletAmountUpdating: "جارٍ تحديث مبلغ الدفع...",
 
   continueSecureCheckout:
