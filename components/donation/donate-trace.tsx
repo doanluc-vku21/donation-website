@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { DONATION_MODAL_OPEN_EVENT } from "./donation-modal-events";
+import type { Locale } from "@/lib/i18n";
+
+const labels = {
+  en: { title: "Donate trace", clear: "Clear", copy: "Copy trace", copied: "Copied" },
+  fr: { title: "Diagnostic du don", clear: "Effacer", copy: "Copier le journal", copied: "Copié" },
+  de: { title: "Spenden-Diagnose", clear: "Leeren", copy: "Protokoll kopieren", copied: "Kopiert" },
+  es: { title: "Diagnóstico del botón de donación", clear: "Borrar", copy: "Copiar registro", copied: "Copiado" },
+  ar: { title: "تشخيص زر التبرع", clear: "مسح", copy: "نسخ السجل", copied: "تم النسخ" },
+} satisfies Record<Locale, { title: string; clear: string; copy: string; copied: string }>;
+
+const buttonSelector = "button[data-donation-trigger]";
+const dialogSelector = '[role="dialog"][aria-labelledby="donation-modal-title"]';
+const inputEvents = [
+  "touchstart", "touchend", "touchcancel",
+  "pointerdown", "pointerup", "pointercancel", "click",
+] as const;
+
+function locationOf(button: Element) {
+  if (button.closest("[data-mobile-donate-bar]")) return "sticky";
+  return button.closest("#mobile-inline-donate") ? "inline" : "other";
+}
+
+function buttonAt(x: number, y: number) {
+  for (const button of document.querySelectorAll(buttonSelector)) {
+    const rect = button.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom) {
+      return button;
+    }
+  }
+}
+
+export function DonateTrace({ locale }: { locale: Locale }) {
+  const t = labels[locale];
+  const [lines, setLines] = useState<string[]>([]);
+  const [copied, setCopied] = useState(false);
+  const output = useRef<HTMLTextAreaElement>(null);
+  const reset = useRef<() => void>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    // Observe only. Passive listeners let Safari handle scrolling and gestures.
+    const options = { capture: true, passive: true, signal: controller.signal };
+    const gestures = new Map<string, Element>();
+    let started = performance.now();
+    let lastScroll: number | undefined;
+    let scrollTimer: number | undefined;
+    let dialogOpen = false;
+
+    function record(message: string) {
+      const line = `${Math.round(performance.now() - started)}ms ${message}`;
+      setLines((previous) => [...previous.slice(-79), line]);
+    }
+
+    function onScroll() {
+      const now = performance.now();
+      if (scrollTimer === undefined) record("scroll:start");
+      lastScroll = now;
+      window.clearTimeout(scrollTimer);
+      scrollTimer = window.setTimeout(() => {
+        scrollTimer = undefined;
+        record("scroll:idle (200ms)");
+      }, 200);
+    }
+
+    function onInput(event: Event) {
+      const target = event.target instanceof Element ? event.target : null;
+      if (dialogOpen || target?.closest("[data-donate-trace]")) return;
+      const hit = target?.closest(buttonSelector);
+      const start = event.type === "touchstart" || event.type === "pointerdown";
+      const touch = "changedTouches" in event ? (event as TouchEvent).changedTouches[0] : undefined;
+      const point = touch ?? (event as MouseEvent);
+      const key = touch ? `touch:${touch.identifier}` : `pointer:${(event as PointerEvent).pointerId}`;
+      const button = hit ?? gestures.get(key) ?? (
+        start || event.type === "click" ? buttonAt(point.clientX, point.clientY) : undefined
+      );
+      if (start && button) gestures.set(key, button);
+      if (!start) gestures.delete(key);
+      if (!button) return;
+      const scrollAge = lastScroll === undefined ? "none" : `${Math.round(performance.now() - lastScroll)}ms`;
+      record(`${event.type} ${locationOf(button)} target=${hit === button ? "donate" : "other"} sinceScroll=${scrollAge}`);
+    }
+
+    function syncDialog() {
+      const isOpen = document.querySelector(dialogSelector)?.getAttribute("aria-modal") === "true";
+      if (isOpen === dialogOpen) return;
+      dialogOpen = isOpen;
+      record(isOpen ? "modal:opened" : "modal:closed");
+    }
+
+    const observer = new MutationObserver(syncDialog);
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-modal"] });
+    document.addEventListener("scroll", onScroll, { passive: true, signal: controller.signal });
+    for (const type of inputEvents) window.addEventListener(type, onInput, options);
+    window.addEventListener(DONATION_MODAL_OPEN_EVENT, () => record("modal:request"), options);
+
+    reset.current = () => {
+      started = performance.now();
+      gestures.clear();
+      window.clearTimeout(scrollTimer);
+      scrollTimer = undefined;
+      lastScroll = undefined;
+      setLines([`0ms ready earlyClickCapture=${window.__mealSupportDonationCaptureInstalled === true}`]);
+      setCopied(false);
+    };
+    reset.current();
+    syncDialog();
+    return () => {
+      controller.abort();
+      observer.disconnect();
+      window.clearTimeout(scrollTimer);
+      reset.current = null;
+    };
+  }, []);
+
+  async function copyTrace() {
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied(true);
+    } catch {
+      output.current?.focus();
+      output.current?.select();
+    }
+  }
+
+  return (
+    <details data-donate-trace dir={locale === "ar" ? "rtl" : "ltr"} className="fixed start-2 top-[max(8px,env(safe-area-inset-top))] z-[140] max-w-[calc(100%-1rem)] rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow">
+      <summary className="cursor-pointer font-semibold">{t.title}</summary>
+      <div className="mt-2 w-[min(22rem,calc(100vw-3rem))]">
+        <textarea ref={output} aria-label={t.title} dir="ltr" readOnly value={lines.join("\n")} rows={9}
+          className="w-full resize-none rounded border bg-slate-50 p-2 font-mono text-xs" />
+        <div className="mt-1 flex gap-2">
+          <button type="button" onClick={() => reset.current?.()} className="rounded border px-3 py-2">{t.clear}</button>
+          <button type="button" onClick={copyTrace} className="rounded border px-3 py-2">{copied ? t.copied : t.copy}</button>
+        </div>
+      </div>
+    </details>
+  );
+}
