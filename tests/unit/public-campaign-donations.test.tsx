@@ -64,7 +64,7 @@ describe("public campaign donation visibility", () => {
   it.each([2500, 1000])("uses the next public gift in every latest-donation hint, including a legitimate %s-cent gift", (amountUsd) => {
     const next = { ...hidden, id: "visible-payment", displayName: "Visible donor", amountUsd };
     const campaign = { ...sampleCampaign, recentDonations: [hidden, next] };
-    const { container } = render(<CampaignPage campaign={campaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={campaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
     showStickyBar();
 
     expect(container).not.toHaveTextContent("Hidden test donor");
@@ -80,7 +80,7 @@ describe("public campaign donation visibility", () => {
 
   it("omits latest-donation hints when there is no public gift while retaining financial and supporter totals", () => {
     const campaign = { ...sampleCampaign, recentDonations: [hidden], supporterProgress: { count: 1, goal: 100 } };
-    const { container } = render(<CampaignPage campaign={campaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={campaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
     showStickyBar();
     expect(container).not.toHaveTextContent("Hidden test donor");
     expect([...container.querySelectorAll("p")].some(p => /donated/.test(p.textContent ?? ""))).toBe(false);
@@ -92,7 +92,7 @@ describe("public campaign donation visibility", () => {
   });
 
   it("starts newest, rotates at six seconds, and synchronizes a sticky bar that appears later", () => {
-    const { container, unmount } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container, unmount } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
     expectHints(container, newest, 2);
     const modalRenders = forwarded.modal.mock.calls.length;
     expect(vi.getTimerCount()).toBe(1);
@@ -133,7 +133,7 @@ describe("public campaign donation visibility", () => {
   });
 
   it("pauses all hints from one control and resumes them together after a full interval", () => {
-    const { container } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
     showStickyBar();
     act(() => { vi.advanceTimersByTime(6000); });
     fireEvent.click(within(container).getAllByRole("button", { name: "Pause recent donations" })[0]);
@@ -149,7 +149,7 @@ describe("public campaign donation visibility", () => {
   });
 
   it("keeps its clock through currency refreshes and restarts cleanly for a changed donation sequence", () => {
-    const { container, rerender } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container, rerender } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale="en" currency="USD" exchangeRate={1} />);
     act(() => { vi.advanceTimersByTime(3000); });
     rerender(<CampaignPage campaign={{ ...rotatingCampaign, recentDonations: [...rotatingCampaign.recentDonations] }} content={content} locale="en" currency="GBP" exchangeRate={0.8} />);
     act(() => { vi.advanceTimersByTime(3000); });
@@ -170,7 +170,7 @@ describe("public campaign donation visibility", () => {
   });
 
   it("does not start a rotation timer for a single public gift", () => {
-    const { container } = render(<CampaignPage campaign={{ ...sampleCampaign, recentDonations: [hidden, newest] }} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={{ ...sampleCampaign, recentDonations: [hidden, newest] }} content={content} locale="en" currency="USD" exchangeRate={1} />);
     showStickyBar();
     expectHints(container, newest, 3);
     expect(within(container).queryByRole("button", { name: "Pause recent donations" })).not.toBeInTheDocument();
@@ -181,7 +181,7 @@ describe("public campaign donation visibility", () => {
 
   it("keeps anonymous amounts private as the rotation advances", () => {
     const anonymous = { ...second, displayName: "Anonymous", amountUsd: 731 };
-    const { container } = render(<CampaignPage campaign={{ ...sampleCampaign, recentDonations: [newest, anonymous] }} content={content} locale="en" currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={{ ...sampleCampaign, recentDonations: [newest, anonymous] }} content={content} locale="en" currency="USD" exchangeRate={1} />);
     showStickyBar();
     act(() => { vi.advanceTimersByTime(6000); });
     const hints = [...container.querySelectorAll("[data-recent-donation-id]")];
@@ -195,7 +195,7 @@ describe("public campaign donation visibility", () => {
   });
 
   it.each(locales)("localizes shared pause and resume controls in %s", (locale) => {
-    const { container } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale={locale} currency="USD" exchangeRate={1} />);
+    const { baseElement: container } = render(<CampaignPage campaign={rotatingCampaign} content={content} locale={locale} currency="USD" exchangeRate={1} />);
     showStickyBar();
     const t = getUiTranslations(locale);
     const controls = within(container).getAllByRole("button", { name: t.pauseRecentDonations });

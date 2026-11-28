@@ -3,7 +3,10 @@
 import {
   useEffect,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
+import { getMobileSafariBottomOffset, SAFARI_TOOLBAR_TOUCH_INSET } from "@/lib/mobile-safari";
 
 import type {
   Campaign,
@@ -47,6 +50,23 @@ type MobileDonateBarProps = {
   exchangeRate: number;
 };
 
+function subscribeToViewport(notify: () => void) {
+  window.addEventListener("resize", notify);
+  window.visualViewport?.addEventListener("resize", notify);
+  window.visualViewport?.addEventListener("scroll", notify);
+  return () => {
+    window.removeEventListener("resize", notify);
+    window.visualViewport?.removeEventListener("resize", notify);
+    window.visualViewport?.removeEventListener("scroll", notify);
+  };
+}
+
+function getBottomOffset() {
+  return getMobileSafariBottomOffset(navigator, window.innerHeight, window.visualViewport);
+}
+
+const getServerBottomOffset = () => 0;
+
 export function MobileDonateBar({
   campaign,
   content,
@@ -55,6 +75,7 @@ export function MobileDonateBar({
   exchangeRate,
   showProgress = true,
 }: MobileDonateBarProps) {
+  const bottomOffset = useSyncExternalStore(subscribeToViewport, getBottomOffset, getServerBottomOffset);
   const textDirection =
     locale === "ar"
       ? "rtl"
@@ -118,9 +139,11 @@ export function MobileDonateBar({
     return null;
   }
 
-  return (
+  const bar = (
     <div
+      data-mobile-donate-bar
       dir="ltr"
+      style={{ bottom: bottomOffset }}
       className={`
         fixed
         inset-x-0
@@ -212,6 +235,15 @@ export function MobileDonateBar({
         </div>
       </section>
     </div>
+  );
+
+  return (
+    <>
+      {bottomOffset > 0 && (
+        <div aria-hidden="true" className="lg:hidden" style={{ height: SAFARI_TOOLBAR_TOUCH_INSET }} />
+      )}
+      {createPortal(bar, document.body)}
+    </>
   );
 }
 

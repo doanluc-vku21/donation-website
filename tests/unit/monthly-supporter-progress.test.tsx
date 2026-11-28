@@ -14,7 +14,7 @@ vi.mock("next/image", () => ({
     return <img {...props} alt={alt} />;
   },
 }));
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("monthly supporter progress", () => {
   it("matches the reference count, percentage, goal, and invitation", () => {
@@ -69,10 +69,10 @@ describe("monthly supporter progress", () => {
       observe() {}
       disconnect() {}
     });
-    const { container } = render(<><div id="mobile-inline-donate" /><MobileDonateBar {...props} /></>);
+    render(<><div id="mobile-inline-donate" /><MobileDonateBar {...props} /></>);
     act(() => { intersection([{ isIntersecting: false, boundingClientRect: { bottom: -1 } } as IntersectionObserverEntry], {} as IntersectionObserver); });
 
-    const bar = container.querySelector("div.fixed");
+    const bar = document.querySelector("[data-mobile-donate-bar]");
     expect(bar).not.toBeNull();
 
     const scrollTo = (value: number) => {
@@ -94,13 +94,41 @@ describe("monthly supporter progress", () => {
 
     // The inline button becomes available again when scrolling back to it.
     act(() => { intersection([{ isIntersecting: true, boundingClientRect: { bottom: 300 } } as IntersectionObserverEntry], {} as IntersectionObserver); });
-    expect(container.querySelector("div.fixed")).toBeNull();
+    expect(document.querySelector("[data-mobile-donate-bar]")).toBeNull();
   });
 
   it("preserves amount progress when a page has no supporter goal", () => {
     render(<CampaignDonateCard {...props} campaign={sampleCampaign} />);
     expect(screen.queryByText(/Monthly Supporters/)).not.toBeInTheDocument();
     expect(screen.getByText(/raised/)).toBeVisible();
+  });
+
+  it("keeps the fixed bar outside clipping ancestors and follows Safari toolbar changes", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone) Version/26.1 Mobile/15E148 Safari/604.1");
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone");
+    const viewport = Object.assign(new EventTarget(), { height: 760, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("innerHeight", 844);
+    let intersection!: IntersectionObserverCallback;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { intersection = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    const { unmount } = render(<main style={{ overflowX: "hidden", transform: "translateZ(0)" }}>
+      <div id="mobile-inline-donate" /><MobileDonateBar {...props} />
+    </main>);
+    act(() => { intersection([{ isIntersecting: false, boundingClientRect: { bottom: -1 } } as IntersectionObserverEntry], {} as IntersectionObserver); });
+    const bar = document.querySelector("[data-mobile-donate-bar]");
+    expect(bar?.parentElement).toBe(document.body);
+    expect(bar).toHaveStyle({ bottom: "132px" });
+    act(() => { viewport.height = 844; viewport.dispatchEvent(new Event("resize")); });
+    expect(document.querySelector("[data-mobile-donate-bar]")).toBe(bar);
+    expect(bar).toHaveStyle({ bottom: "48px" });
+    act(() => { viewport.height = 760; viewport.offsetTop = 24; viewport.dispatchEvent(new Event("scroll")); });
+    expect(bar).toHaveStyle({ bottom: "108px" });
+    unmount();
+    expect(document.querySelector("[data-mobile-donate-bar]")).toBeNull();
   });
 
   it("supports Arabic direction and translated copy", () => {
