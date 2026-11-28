@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DONATION_MODAL_OPEN_EVENT } from "./donation-modal-events";
+import { useDonateTraceReport } from "./use-donate-trace-report";
 import type { Locale } from "@/lib/i18n";
 
 const labels = {
@@ -11,6 +12,14 @@ const labels = {
   es: { title: "Diagnóstico del botón de donación", clear: "Borrar", copy: "Copiar registro", copied: "Copiado" },
   ar: { title: "تشخيص زر التبرع", clear: "مسح", copy: "نسخ السجل", copied: "تم النسخ" },
 } satisfies Record<Locale, { title: string; clear: string; copy: string; copied: string }>;
+
+const reportLabels = {
+  en: { start: "Start test and send timing", missed: "First tap didn’t open", sent: "Timing sent", failed: "Timing could not be sent" },
+  fr: { start: "Lancer le test et envoyer les mesures", missed: "Le premier appui n’a pas ouvert le formulaire", sent: "Mesures envoyées", failed: "Envoi des mesures impossible" },
+  de: { start: "Test starten und Zeitmessung senden", missed: "Erstes Tippen hat das Formular nicht geöffnet", sent: "Messdaten gesendet", failed: "Messdaten konnten nicht gesendet werden" },
+  es: { start: "Iniciar prueba y enviar tiempos", missed: "El primer toque no abrió el formulario", sent: "Tiempos enviados", failed: "No se pudieron enviar los tiempos" },
+  ar: { start: "بدء الاختبار وإرسال قياسات الوقت", missed: "لم يفتح النموذج عند اللمسة الأولى", sent: "تم إرسال القياسات", failed: "تعذّر إرسال القياسات" },
+} satisfies Record<Locale, { start: string; missed: string; sent: string; failed: string }>;
 
 const buttonSelector = "button[data-donation-trigger]";
 const dialogSelector = '[role="dialog"][aria-labelledby="donation-modal-title"]';
@@ -33,12 +42,15 @@ function buttonAt(x: number, y: number) {
   }
 }
 
-export function DonateTrace({ locale }: { locale: Locale }) {
+export function DonateTrace({ locale, reportToken }: { locale: Locale; reportToken?: string }) {
   const t = labels[locale];
   const [lines, setLines] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const output = useRef<HTMLTextAreaElement>(null);
   const reset = useRef<() => void>(null);
+  const mark = useRef<(message: string) => void>(null);
+  const panel = useRef<HTMLDetailsElement>(null);
+  const { reporting, delivery, startReporting } = useDonateTraceReport(reportToken, lines);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -96,6 +108,7 @@ export function DonateTrace({ locale }: { locale: Locale }) {
     document.addEventListener("scroll", onScroll, { passive: true, signal: controller.signal });
     for (const type of inputEvents) window.addEventListener(type, onInput, options);
     window.addEventListener(DONATION_MODAL_OPEN_EVENT, () => record("modal:request"), options);
+    mark.current = record;
 
     reset.current = () => {
       started = performance.now();
@@ -113,6 +126,7 @@ export function DonateTrace({ locale }: { locale: Locale }) {
       observer.disconnect();
       window.clearTimeout(scrollTimer);
       reset.current = null;
+      mark.current = null;
     };
   }, []);
 
@@ -126,16 +140,30 @@ export function DonateTrace({ locale }: { locale: Locale }) {
     }
   }
 
+  function startTest() {
+    reset.current?.();
+    mark.current?.("test:started");
+    startReporting();
+    if (panel.current) panel.current.open = false;
+  }
+
   return (
-    <details data-donate-trace dir={locale === "ar" ? "rtl" : "ltr"} className="fixed start-2 top-[max(8px,env(safe-area-inset-top))] z-[140] max-w-[calc(100%-1rem)] rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow">
+    <details ref={panel} data-donate-trace dir={locale === "ar" ? "rtl" : "ltr"} className="fixed start-2 top-[max(8px,env(safe-area-inset-top))] z-[140] max-w-[calc(100%-1rem)] rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow">
       <summary className="cursor-pointer font-semibold">{t.title}</summary>
       <div className="mt-2 w-[min(22rem,calc(100vw-3rem))]">
         <textarea ref={output} aria-label={t.title} dir="ltr" readOnly value={lines.join("\n")} rows={9}
           className="w-full resize-none rounded border bg-slate-50 p-2 font-mono text-xs" />
-        <div className="mt-1 flex gap-2">
-          <button type="button" onClick={() => reset.current?.()} className="rounded border px-3 py-2">{t.clear}</button>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {!reporting && <button type="button" onClick={() => reset.current?.()} className="rounded border px-3 py-2">{t.clear}</button>}
           <button type="button" onClick={copyTrace} className="rounded border px-3 py-2">{copied ? t.copied : t.copy}</button>
+          {reportToken && (
+            <button type="button" className="rounded border px-3 py-2"
+              onClick={reporting ? () => mark.current?.("test:first-tap-missed") : startTest}>
+              {reporting ? reportLabels[locale].missed : reportLabels[locale].start}
+            </button>
+          )}
         </div>
+        {delivery && <p role="status" className="mt-1 text-xs">{reportLabels[locale][delivery]}</p>}
       </div>
     </details>
   );

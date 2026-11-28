@@ -5,6 +5,39 @@ import { donationModalBootstrapScript } from "@/lib/donation-modal-bootstrap";
 import { DONATION_MODAL_OPEN_EVENT } from "@/components/donation/donation-modal-events";
 
 describe("Donate trace", () => {
+  it("uploads timing only after the tester starts and includes a missed-tap marker", async () => {
+    vi.useFakeTimers();
+    const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", send);
+    try {
+      const { container } = render(<DonateTrace locale="en" reportToken={"a".repeat(64)} />);
+      const summary = container.querySelector("summary")!;
+      fireEvent.click(summary);
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(send).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Start test and send timing" }));
+      fireEvent.click(summary);
+      fireEvent.click(screen.getByRole("button", { name: "First tap didn’t open" }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+
+      expect(send).toHaveBeenCalledExactlyOnceWith("/api/diagnostics/donate-trace", expect.objectContaining({
+        method: "POST", credentials: "omit", keepalive: true,
+      }));
+      const [, request] = send.mock.calls[0];
+      const report = JSON.parse(String(request?.body));
+      expect(report.lines).toEqual([
+        expect.stringContaining("ready earlyClickCapture="),
+        expect.stringContaining("test:started"),
+        expect.stringContaining("test:first-tap-missed"),
+      ]);
+      expect(screen.getByRole("status")).toHaveTextContent("Timing sent");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("separates a canceled touch from a delivered click and a visible modal", async () => {
     new Function(donationModalBootstrapScript)();
     render(<>
