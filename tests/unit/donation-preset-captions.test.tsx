@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { familyFeedingPresets } from "@/lib/donation-presets";
+import { HELP_GAZA_ONE_TIME_DONATION_OPTIONS } from "@/lib/help-gaza-campaign";
 import { sampleCampaign } from "@/lib/sample-data";
 
 const navigation = vi.hoisted(() => ({ pathname: "/help-gaza" }));
@@ -48,7 +49,7 @@ function mount() {
         ...sampleCampaign,
         donationOptions: [
           ...familyFeedingPresets("monthly"),
-          ...familyFeedingPresets("one_time"),
+          ...HELP_GAZA_ONE_TIME_DONATION_OPTIONS,
         ],
       }}
       locale="en"
@@ -70,16 +71,17 @@ describe("help-gaza preset grid", () => {
       "$1,000",
       "$500",
       "$250",
-      "$100",
-      "$50 Recommended",
+      "$100 Recommended",
+      "$50",
       "$25",
     ]);
     for (const copy of IMPACT_COPY) {
       expect(screen.getByText(copy)).toBeVisible();
     }
-    expect(screen.getByRole("radio", { name: "$50 Recommended" })).toBeChecked();
-    expect(screen.getByPlaceholderText("Enter amount")).toHaveValue(50);
-    expect(screen.getByText("Total")).toBeVisible();
+    expect(screen.getByRole("radio", { name: "$100 Recommended" })).toBeChecked();
+    expect(screen.getByPlaceholderText("Enter amount")).toHaveValue(100);
+    expect(screen.getByText("Total").parentElement).toHaveTextContent(/Total\s*\$100$/);
+    expect(screen.getByRole("button", { name: "Pay $100 by Card" })).toBeEnabled();
   });
 
   it("keeps the same six boxes when the donor switches to monthly", () => {
@@ -92,6 +94,8 @@ describe("help-gaza preset grid", () => {
     for (const copy of IMPACT_COPY) {
       expect(screen.getByText(copy)).toBeVisible();
     }
+    expect(screen.getByRole("radio", { name: "$50 Recommended" })).toBeChecked();
+    expect(screen.getByPlaceholderText("Enter amount")).toHaveValue(50);
     expect(screen.getByText("Total per month")).toBeVisible();
   });
 });

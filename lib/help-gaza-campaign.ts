@@ -8,7 +8,7 @@ import type { SanityCampaign } from "@/sanity/types/campaign";
 export const HELP_GAZA_PATH = "/help-gaza";
 export const HELP_GAZA_CAMPAIGN_SLUG = "give-a-child-a-brighter-tomorrow";
 
-export const HELP_GAZA_ONE_TIME_DONATION_OPTIONS: DonationOption[] = familyFeedingPresets("one_time");
+export const HELP_GAZA_ONE_TIME_DONATION_OPTIONS: DonationOption[] = familyFeedingPresets("one_time", 10_000);
 
 type HelpGazaSpan = {
   text: string;

@@ -10,11 +10,11 @@ const FAMILY_FEEDING_PRESETS: ReadonlyArray<{ amountUsd: number; impactText: str
   { amountUsd: 2_500, impactText: "Feeds a family for 3 days" },
 ];
 
-export function familyFeedingPresets(frequency: DonationFrequency): DonationOption[] {
+export function familyFeedingPresets(frequency: DonationFrequency, featuredAmountUsd = 5_000): DonationOption[] {
   return FAMILY_FEEDING_PRESETS.map(({ amountUsd, impactText }) => ({
     amountUsd,
     frequency,
-    featured: amountUsd === 5_000,
+    featured: amountUsd === featuredAmountUsd,
     impactText,
   }));
 }

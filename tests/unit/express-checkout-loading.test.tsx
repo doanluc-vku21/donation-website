@@ -6,6 +6,8 @@ import { DONATION_MODAL_OPEN_EVENT } from "@/components/donation/donation-modal-
 import { DonationModalTrigger } from "@/components/donation/donation-modal-trigger";
 import { donationModalBootstrapScript } from "@/lib/donation-modal-bootstrap";
 import type { Currency } from "@/lib/currency";
+import { familyFeedingPresets } from "@/lib/donation-presets";
+import { HELP_GAZA_ONE_TIME_DONATION_OPTIONS } from "@/lib/help-gaza-campaign";
 import { MANGO_SELLER_ONE_TIME_DONATION_OPTIONS } from "@/lib/mango-seller-campaign";
 import type { Campaign } from "@/lib/sample-data";
 import { withStreetVendorDonationOptions } from "@/lib/street-vendor-campaign";
@@ -183,6 +185,28 @@ describe("Apple Pay session loading", () => {
       const request = fetch.mock.calls.filter(([url]) => url === "/api/stripe/express-checkout").at(-1);
       expect(JSON.parse(String(request?.[1]?.body))).toMatchObject({ amountCents: amount * 100, frequency: "monthly" });
     }
+  });
+
+  it("prepares the $100 one-time Gaza wallet before opening and reuses it for the default amount", async () => {
+    navigation.pathname = "/help-gaza";
+    const fetch = vi.fn().mockResolvedValue(response("cs_gaza_default"));
+    vi.stubGlobal("fetch", fetch);
+    mountModal({
+      ...sampleCampaign,
+      donationOptions: [...familyFeedingPresets("monthly"), ...HELP_GAZA_ONE_TIME_DONATION_OPTIONS],
+    });
+    await advance(121);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toBe("/api/stripe/express-checkout");
+    expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({
+      amountCents: 10_000, currency: "USD", frequency: "one_time", campaignPath: "/help-gaza",
+    });
+
+    openModal();
+    await advance(1);
+    expect(screen.getByTestId("wallet-session")).toHaveTextContent("cs_gaza_default_secret");
+    expect(screen.getByRole("button", { name: "Pay $100 by Card" })).toBeEnabled();
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("selects the mango seller's recommended $50 gift and sends the new one-time presets to wallet checkout", async () => {
     navigation.pathname = "/help-mango-seller";
