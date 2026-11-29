@@ -78,3 +78,21 @@ isolated configuration. Full suite: 638 passed, seven failures matching the
 `DMysgsWEa3beiahaXVoEwiLL5oCV` serves as the rollback target for this release.
 Only the Production environment uses the signing key. Invite values and
 production verification records stay in the ignored local directory.
+
+## Touch hit tests (2026-11-30)
+
+After **Start test and send timing**, the signed test also logs input outside
+Donate. Each `probe:` line includes the viewport-relative input point, the
+event target category (`dom`), the category under the point (`hit`), and the
+floating Donate button rectangle in left, top, width, height order. It includes
+the page scroll position (`y`), time since the last document scroll event, and
+the visual viewport in left, top, width, height order when available.
+`scroll=active` means a scroll event was observed less than 200 ms earlier.
+The diagnostic panel and open donation form are excluded from touch capture.
+If a browser sends no input to the page, the tester’s missed-tap marker remains
+the evidence of the attempt.
+
+Lint, TypeScript, the isolated production build, and all 55 focused tests
+passed. The full suite had 660 passes and the same seven failures as
+`2f5ac4e`. The prior production deployment `2R5ktTHBBfpSZgJnrLah7daV7Xv4`
+(source `2f5ac4e`) is the rollback target.

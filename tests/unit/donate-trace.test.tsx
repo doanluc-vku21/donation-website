@@ -72,6 +72,68 @@ describe("Donate trace", () => {
     expect(output.value.indexOf("modal:opened")).toBeGreaterThan(request);
   });
 
+  it("captures the hit, button geometry and scroll state only during an opted-in test", async () => {
+    vi.useFakeTimers();
+    const send = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal("fetch", send);
+    vi.stubGlobal("scrollY", 514.2);
+    vi.stubGlobal("visualViewport", { offsetLeft: 0, offsetTop: 3.5, width: 390, height: 791 });
+    const originalHitTest = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
+    const now = vi.spyOn(performance, "now").mockReturnValue(0);
+    try {
+      const { rerender, container } = render(<>
+        <DonateTrace key="local" locale="en" />
+        <div data-mobile-donate-bar><button data-donation-trigger>Donate</button></div>
+        <button>Page content</button>
+      </>);
+      const page = screen.getByRole("button", { name: "Page content" });
+      const donate = screen.getByRole("button", { name: "Donate" });
+      const hitTest = vi.fn(() => donate);
+      Object.defineProperty(document, "elementFromPoint", { configurable: true, value: hitTest });
+      vi.spyOn(donate, "getBoundingClientRect").mockReturnValue(new DOMRect(12.25, 690, 156, 50));
+      const touch = { identifier: 1, clientX: 25.4, clientY: 712.6 };
+      fireEvent.touchStart(page, { changedTouches: [touch] });
+      expect(hitTest).not.toHaveBeenCalled();
+      expect(screen.getByLabelText<HTMLTextAreaElement>("Donate trace").value).not.toContain("probe:");
+
+      rerender(<>
+        <DonateTrace key="signed" locale="en" reportToken={`${"1".repeat(10)}.${"a".repeat(64)}`} />
+        <div data-mobile-donate-bar><button data-donation-trigger>Donate</button></div>
+        <button>Page content</button>
+      </>);
+      fireEvent.click(container.querySelector("summary")!);
+      fireEvent.touchStart(page, { changedTouches: [touch] });
+      expect(hitTest).not.toHaveBeenCalled();
+      expect(send).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Start test and send timing" }));
+      fireEvent.scroll(document);
+      now.mockReturnValue(48);
+      fireEvent.touchStart(page, { changedTouches: [touch] });
+      expect(hitTest).toHaveBeenCalledWith(25.4, 712.6);
+      now.mockReturnValue(220);
+      fireEvent.touchEnd(page, { changedTouches: [touch] });
+      fireEvent.click(container.querySelector("summary")!);
+      fireEvent.click(screen.getByRole("button", { name: "First tap didn’t open" }));
+      await act(async () => { await vi.advanceTimersByTimeAsync(400); });
+
+      const [, request] = send.mock.calls[0];
+      const { lines } = JSON.parse(String(request?.body));
+      expect(lines.filter((line: string) => line.includes("probe:"))).toEqual([
+        "48ms probe:touchstart point=25,713 dom=page hit=sticky-donate donate=12,690,156,50 scroll=active sinceScroll=48ms y=514 viewport=0,4,390,791",
+        "220ms probe:touchend point=25,713 dom=page hit=sticky-donate donate=12,690,156,50 scroll=idle sinceScroll=220ms y=514 viewport=0,4,390,791",
+      ]);
+      expect(lines).toContain("220ms test:first-tap-missed");
+    } finally {
+      if (originalHitTest) Object.defineProperty(document, "elementFromPoint", originalHitTest);
+      else Reflect.deleteProperty(document, "elementFromPoint");
+      now.mockRestore();
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("clears the trace and detaches its observers when disabled", () => {
     const { unmount, container } = render(<DonateTrace locale="en" />);
     fireEvent.click(container.querySelector("summary")!);

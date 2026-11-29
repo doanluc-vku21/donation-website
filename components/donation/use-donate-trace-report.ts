@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { encodeDonateTraceReport } from "@/lib/donate-trace-report";
 
 export function useDonateTraceReport(token: string | undefined, lines: string[]) {
   const [runId, setRunId] = useState<string>();
@@ -6,7 +7,7 @@ export function useDonateTraceReport(token: string | undefined, lines: string[])
 
   useEffect(() => {
     if (!token || !runId || !lines.length) return;
-    const body = JSON.stringify({ runId, lines });
+    const body = encodeDonateTraceReport(runId, lines);
     let current = true;
     function send() {
       void fetch("/api/diagnostics/donate-trace", {
