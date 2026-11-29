@@ -37,6 +37,7 @@ import {
 import {
   DonationModalTrigger,
 } from "@/components/donation/donation-modal-trigger";
+import { installMobileDonateTapFallback } from "@/components/donation/mobile-donate-tap-fallback";
 import { MonthlySupporterProgress } from "@/components/campaign/monthly-supporter-progress";
 import { RotatingDonationHint } from "@/components/campaign/recent-donation-rotation";
 import { getUiTranslations } from "@/lib/ui-translations";
@@ -91,6 +92,8 @@ export function MobileDonateBar({
       campaign.raisedAmountUsd,
       campaign.goalAmountUsd,
     );
+
+  useEffect(installMobileDonateTapFallback, []);
 
   useEffect(() => {
     const target =
