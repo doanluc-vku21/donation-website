@@ -6,7 +6,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { getMobileSafariBottomOffset, SAFARI_TOOLBAR_TOUCH_INSET } from "@/lib/mobile-safari";
+import { getMobileDonateBottomOffset, IOS_DONATE_BOTTOM_INSET } from "@/lib/mobile-donate-viewport";
 
 import type {
   Campaign,
@@ -62,7 +62,7 @@ function subscribeToViewport(notify: () => void) {
 }
 
 function getBottomOffset() {
-  return getMobileSafariBottomOffset(navigator, window.innerHeight, window.visualViewport);
+  return getMobileDonateBottomOffset(navigator, window.innerHeight, window.visualViewport);
 }
 
 const getServerBottomOffset = () => 0;
@@ -240,7 +240,7 @@ export function MobileDonateBar({
   return (
     <>
       {bottomOffset > 0 && (
-        <div aria-hidden="true" className="lg:hidden" style={{ height: SAFARI_TOOLBAR_TOUCH_INSET }} />
+        <div aria-hidden="true" className="lg:hidden" style={{ height: IOS_DONATE_BOTTOM_INSET }} />
       )}
       {createPortal(bar, document.body)}
     </>

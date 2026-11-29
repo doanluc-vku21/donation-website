@@ -103,8 +103,12 @@ describe("monthly supporter progress", () => {
     expect(screen.getByText(/raised/)).toBeVisible();
   });
 
-  it("keeps the fixed bar outside clipping ancestors and follows Safari toolbar changes", () => {
-    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone) Version/26.1 Mobile/15E148 Safari/604.1");
+  it.each([
+    ["Safari", "Version/26.1 Mobile/15E148 Safari/604.1"],
+    ["Messenger", "Mobile/15E148 [FBAN/MessengerForiOS;FBAV/437.0]"],
+    ["Facebook", "Mobile/15E148 [FBAN/FBIOS;FBAV/494.0]"],
+  ])("keeps the fixed bar outside clipping ancestors and follows %s toolbar changes", (_browser, ua) => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue(`Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 ${ua}`);
     vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone");
     const viewport = Object.assign(new EventTarget(), { height: 760, offsetTop: 0, scale: 1 });
     vi.stubGlobal("visualViewport", viewport);
