@@ -35,8 +35,15 @@ export default async function MangoSellerAltPage() {
   ]);
   if (!campaign) notFound();
 
+  // Seed testimonials are display data, so the badge total must add them to
+  // the exact confirmed-payment count instead of counting the merged list.
+  const contributionCount = campaign.contributionCount === undefined
+    ? undefined
+    : campaign.contributionCount + MANGO_SELLER_SEED_DONATIONS.length;
+
   return (
     <CampaignPage
+      contributionCount={contributionCount}
       campaign={{
         ...campaign, title: content.title, organizationName: "MEAL SUPPORT INC",
         summary: content.summary ?? "",

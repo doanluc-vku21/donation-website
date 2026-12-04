@@ -134,6 +134,13 @@ export function CampaignPage({
     recentDonations: getPublicDonations(sourceCampaign.recentDonations),
   };
 
+  // The badge total comes from the exact payment count, never from the capped
+  // recent-donation list. An explicit prop still wins, so the street-vendor
+  // page can add its seed contributions on top.
+  const contributionTotal =
+    contributionCount ??
+    campaign.contributionCount;
+
   const t =
     getUiTranslations(
       locale,
@@ -220,7 +227,7 @@ export function CampaignPage({
 
   return (
     <RecentDonationRotationProvider key={campaign.id} donations={campaign.recentDonations} enabled={!campaign.supporterProgress}>
-    {autoRefresh ? <CampaignAutoRefresh campaignId={campaign.id} contributionCount={liveContributionCount ?? contributionCount ?? 0} /> : null}
+    {autoRefresh ? <CampaignAutoRefresh campaignId={campaign.id} contributionCount={liveContributionCount ?? contributionTotal ?? 0} /> : null}
     <main
       dir="ltr"
       className={`
@@ -619,7 +626,7 @@ export function CampaignPage({
             )}
 
             <RecentDonations
-              contributionCount={contributionCount}
+              contributionCount={contributionTotal}
               showDonationTimes={showDonationTimes}
               showOneTimeLabels={showOneTimeLabels}
               monthlySupporterCount={campaign.supporterProgress?.count}
@@ -656,7 +663,7 @@ export function CampaignPage({
             "
           >
             <RecentDonations
-              contributionCount={contributionCount}
+              contributionCount={contributionTotal}
               showDonationTimes={showDonationTimes}
               showOneTimeLabels={showOneTimeLabels}
               monthlySupporterCount={campaign.supporterProgress?.count}

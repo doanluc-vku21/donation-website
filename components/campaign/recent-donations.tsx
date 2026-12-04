@@ -190,9 +190,19 @@ export function RecentDonations({
     modalOpen,
   ]);
 
+  // An exact total lets the section render without a visible list, but a
+  // campaign that has never received a gift keeps hiding it instead of opening
+  // with an empty "0 Contributions" block.
   if (
     donations.length ===
-    0 && !isMonthlySupporters && contributionCount === undefined
+    0 &&
+    !isMonthlySupporters &&
+    !(
+      contributionCount !==
+        undefined &&
+      contributionCount >
+        0
+    )
   ) {
     return null;
   }

@@ -10,6 +10,7 @@ import type {
 } from "@/lib/sample-data";
 
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { getCampaignContributionCount } from "@/lib/queries/campaign-contributions";
 import {
   createSupabaseServerClient,
 } from "@/lib/supabase/server";
@@ -162,6 +163,7 @@ async function loadCampaignBySlug(
     statsResult,
     recentResult,
     chargedDonationsResult,
+    contributionCountResult,
   ] =
     await Promise.all([
       supabase
@@ -218,6 +220,17 @@ async function loadCampaignBySlug(
           .order("created_at", { ascending: false })
           .limit(100),
       ).catch(() => ({ data: null, error: null })),
+
+      // The contribution badge must not be derived from the truncated recent
+      // list: that list is capped, so the label froze at the cap (1,000) once a
+      // campaign passed it. Count confirmed payments instead. A failed count
+      // stays undefined so the badge keeps its previous fallback instead of
+      // failing the whole campaign page.
+      getCampaignContributionCount(
+        campaign.id,
+      ).catch(
+        () => null,
+      ),
     ]);
 
   if (
@@ -395,6 +408,10 @@ async function loadCampaignBySlug(
     donationOptions,
 
     recentDonations,
+
+    ...(contributionCountResult === null
+      ? {}
+      : { contributionCount: contributionCountResult }),
   };
 }
 

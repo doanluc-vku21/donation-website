@@ -36,6 +36,13 @@ export type Campaign = {
   raisedAmountUsd: number;
   donorCount: number;
 
+  /**
+   * Exact count of confirmed payments for this campaign, including repeat
+   * gifts. Undefined when the count is unavailable, so the contribution badge
+   * can fall back instead of printing an invented total.
+   */
+  contributionCount?: number;
+
   supporterProgress?: {
     count: number | null;
     goal: number;
