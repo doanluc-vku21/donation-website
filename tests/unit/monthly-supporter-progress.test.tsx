@@ -135,6 +135,25 @@ describe("monthly supporter progress", () => {
     expect(document.querySelector("[data-mobile-donate-bar]")).toBeNull();
   });
 
+  it("keeps the fixed bar close to the bottom when the layout viewport is far taller than the visible one", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1");
+    vi.spyOn(navigator, "platform", "get").mockReturnValue("iPhone");
+    const viewport = Object.assign(new EventTarget(), { height: 620, offsetTop: 0, scale: 1 });
+    vi.stubGlobal("visualViewport", viewport);
+    vi.stubGlobal("innerHeight", 932);
+    let intersection!: IntersectionObserverCallback;
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: IntersectionObserverCallback) { intersection = callback; }
+      observe() {}
+      disconnect() {}
+    });
+    render(<main><div id="mobile-inline-donate" /><MobileDonateBar {...props} /></main>);
+    act(() => { intersection([{ isIntersecting: false, boundingClientRect: { bottom: -1 } } as IntersectionObserverEntry], {} as IntersectionObserver); });
+    expect(document.querySelector("[data-mobile-donate-bar]")).toHaveStyle({ bottom: "48px" });
+    act(() => { viewport.height = 836; viewport.dispatchEvent(new Event("resize")); });
+    expect(document.querySelector("[data-mobile-donate-bar]")).toHaveStyle({ bottom: "144px" });
+  });
+
   it("supports Arabic direction and translated copy", () => {
     const { container } = render(<MonthlySupporterProgress progress={{ count: 74, goal: 100 }} locale="ar" />);
     expect(container.firstChild).toHaveAttribute("dir", "rtl");

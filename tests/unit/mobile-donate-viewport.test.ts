@@ -21,6 +21,19 @@ describe("mobile Donate bottom controls", () => {
     expect(getMobileDonateBottomOffset(iphone, 844, { height: 844.5, offsetTop: 0, scale: 1 })).toBe(48);
   });
 
+  it("keeps the bar near the bottom when the layout viewport is far taller than the visible one", () => {
+    // The owner's iPhone screenshot placed the bar roughly 280 CSS pixels above
+    // the viewport bottom. No browser toolbar is that tall, so the measurement
+    // is a viewport artifact and must not lift the bar over the page content.
+    expect(getMobileDonateBottomOffset(iphone, 932, { height: 620, offsetTop: 0, scale: 1 })).toBe(48);
+    expect(getMobileDonateBottomOffset(iphone, 844, { height: 548, offsetTop: 0, scale: 1 })).toBe(48);
+  });
+
+  it("still compensates for a gap no taller than the tallest plausible toolbar", () => {
+    expect(getMobileDonateBottomOffset(iphone, 844, { height: 748, offsetTop: 0, scale: 1 })).toBe(144);
+    expect(getMobileDonateBottomOffset(iphone, 844, { height: 747, offsetTop: 0, scale: 1 })).toBe(48);
+  });
+
   it("does not mistake pinch zoom or invalid measurements for browser chrome", () => {
     expect(getMobileDonateBottomOffset(iphone, 844, { height: 400, offsetTop: 80, scale: 2 })).toBe(48);
     expect(getMobileDonateBottomOffset(iphone, 844, { height: NaN, offsetTop: 0, scale: 1 })).toBe(48);

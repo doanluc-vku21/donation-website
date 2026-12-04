@@ -53,10 +53,14 @@ type MobileDonateBarProps = {
 
 function subscribeToViewport(notify: () => void) {
   window.addEventListener("resize", notify);
+  window.addEventListener("orientationchange", notify);
+  window.addEventListener("pageshow", notify);
   window.visualViewport?.addEventListener("resize", notify);
   window.visualViewport?.addEventListener("scroll", notify);
   return () => {
     window.removeEventListener("resize", notify);
+    window.removeEventListener("orientationchange", notify);
+    window.removeEventListener("pageshow", notify);
     window.visualViewport?.removeEventListener("resize", notify);
     window.visualViewport?.removeEventListener("scroll", notify);
   };
