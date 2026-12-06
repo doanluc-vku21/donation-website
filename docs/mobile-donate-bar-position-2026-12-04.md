@@ -53,7 +53,9 @@ came from the viewport, not from real chrome.
 
 ## Status
 
-No commit, push or deployment. A real iPhone Safari retest is still needed:
+Committed as `a09a328`, not yet released: the push to `main` failed because the
+GitHub credential on this machine belongs to an account with read-only access to
+`doanluc-vku21/donation-website`. A real iPhone Safari retest is still needed:
 browser emulation can verify the arithmetic, not the device's reported
 `visualViewport` during toolbar transitions. To roll back, revert the two source
 files; no data, payment or configuration change is involved.
