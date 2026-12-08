@@ -1,7 +1,7 @@
 import {
   NextResponse,
 } from "next/server";
-import { captureMetaRequest } from "@/lib/meta/server";
+import { captureMetaCheckoutRequest } from "@/lib/meta/server";
 import { areDonorNamesOptional, isMonthlyOnlyDonationPage } from "@/lib/donation-page-policy";
 import { saveDonationAttempt } from "@/lib/donation-attempt";
 import { createHash } from "node:crypto";
@@ -563,7 +563,7 @@ export async function POST(
      * Stripe webhook, not the old commit.
      */
     const metadata = {
-      ...captureMetaRequest(request),
+      ...captureMetaCheckoutRequest(request),
       checkout_source:
         campaignSlug ===
         "akram-shake"

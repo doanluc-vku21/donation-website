@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isDualPixelCheckout } from "@/lib/meta/config";
 
 import {
   Check,
@@ -264,6 +265,7 @@ export default async function ThankYouPage({
       <>
         {paymentSucceeded && (
           <MetaPixelPurchase
+            dualPixelCheckout={isDualPixelCheckout(session.metadata)}
             sessionId={
               session.id
             }

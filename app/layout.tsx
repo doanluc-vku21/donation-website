@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
 import { MetaAttribution } from "@/components/analytics/meta-attribution";
-import { metaBrowserPixelIds } from "@/lib/meta/config";
+import { metaPixelId } from "@/lib/meta/config";
 import { metaPixelLoaderScript, metaPixelQueueScript } from "@/lib/meta/pixel-bootstrap";
 import { applePayBootstrapScript } from "@/lib/stripe/apple-pay-bootstrap";
 import { donationModalBootstrapScript } from "@/lib/donation-modal-bootstrap";
@@ -45,18 +45,14 @@ export default function RootLayout({
       <body>
         <MetaAttribution />
         <noscript>
-          {metaBrowserPixelIds.map((pixelId) => (
-            // A tracking pixel must bypass Next.js image optimization.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={pixelId}
-              height="1"
-              width="1"
-              style={{ display: "none" }}
-              src={`https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1`}
-              alt=""
-            />
-          ))}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            height="1"
+            width="1"
+            style={{ display: "none" }}
+            src={`https://www.facebook.com/tr?id=${metaPixelId}&ev=PageView&noscript=1`}
+            alt=""
+          />
         </noscript>
 
         {children}

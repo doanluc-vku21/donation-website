@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { isIP } from "node:net";
 import type Stripe from "stripe";
 import { toMajorUnitsForCode } from "@/lib/money";
-import { metaPixelId, metaPurchaseEventId } from "./config";
+import { metaDonateEventId, metaPixelId, metaPurchaseEventId, secondaryMetaPixelId } from "./config";
 
 function cookie(request: Request, name: string) {
   const part = request.headers.get("cookie")?.split(/;\s*/).find((item) => item.startsWith(`${name}=`));
@@ -20,6 +20,10 @@ function validMetaCookie(value: string, kind: "fbp" | "fbc") {
     ? /^fb\.\d+\.\d{13}\.\d+$/
     : /^fb\.\d+\.\d{13}\.[A-Za-z0-9_-]+$/;
   return value.length <= 500 && pattern.test(value) ? value : "";
+}
+
+export function captureMetaCheckoutRequest(request: Request) {
+  return { ...captureMetaRequest(request), meta_checkout_host: new URL(request.url).hostname };
 }
 
 export function captureMetaRequest(request: Request): Record<string, string> {
@@ -147,7 +151,7 @@ export function metaCapiEnabled() {
   return process.env.META_CAPI_ENABLED === "true";
 }
 
-function metaDeliveryFailure(status: number, result: unknown, accessToken: string): Error {
+function metaDeliveryFailure(status: number, result: unknown, accessToken: string, eventNames: string): Error {
   const response = result && typeof result === "object" ? result as Record<string, unknown> : {};
   const details = response.error && typeof response.error === "object"
     ? response.error as Record<string, unknown> : {};
@@ -165,27 +169,39 @@ function metaDeliveryFailure(status: number, result: unknown, accessToken: strin
     && !/^[a-f0-9]{32,}$/i.test(trace)) {
     diagnostic.push(`trace ${trace}`);
   }
-  return new Error(`Meta CAPI did not accept Purchase (${diagnostic.join("; ")}); webhook retry is required.`);
+  return new Error(`Meta CAPI did not accept ${eventNames} (${diagnostic.join("; ")}); webhook retry is required.`);
 }
 
-export async function sendMetaPurchase(session: Stripe.Checkout.Session, paidAt: number) {
+export async function sendMetaPurchase(
+  session: Stripe.Checkout.Session,
+  paidAt: number,
+  pixelId: string = metaPixelId,
+  events: "purchase" | "both" | "donate" = "purchase",
+) {
   if (!metaCapiEnabled()) return false;
   // Never mix sandbox donations into the production dataset.
-  const testCode = process.env.META_TEST_EVENT_CODE;
+  const secondary = pixelId === secondaryMetaPixelId && pixelId !== metaPixelId;
+  const testCode = secondary ? process.env.META_PIXEL_2_TEST_EVENT_CODE : process.env.META_TEST_EVENT_CODE;
   if (!session.livemode && !testCode) return false;
-  const accessToken = process.env.META_CAPI_ACCESS_TOKEN;
+  const accessToken = secondary ? process.env.META_PIXEL_2_TOKEN
+    : process.env.META_PIXEL_1_TOKEN || process.env.META_CAPI_ACCESS_TOKEN;
   const version = process.env.META_GRAPH_API_VERSION || "v25.0";
-  if (!accessToken || !/^\d+$/.test(metaPixelId) || !/^v\d+\.\d+$/.test(version)) {
-    throw new Error("Meta CAPI configuration is incomplete or invalid.");
+  if (!accessToken || (!secondary && pixelId !== metaPixelId) || !/^\d+$/.test(pixelId) || !/^v\d+\.\d+$/.test(version)) {
+    throw new Error(`Meta CAPI configuration is incomplete or invalid for Pixel ${secondary ? "2" : "1"}.`);
   }
+  const purchase = buildMetaPurchase(session, paidAt);
+  const data = [];
+  if (events !== "donate") data.push(purchase);
+  if (events !== "purchase") data.push({ ...purchase, event_name: "Donate", event_id: metaDonateEventId(session.id) });
+  const eventNames = data.map(event => event.event_name).join(" and ");
   const payload = {
-    data: [buildMetaPurchase(session, paidAt)],
+    data,
     ...(testCode ? { test_event_code: testCode } : {}),
   };
   const requestStartedAt = Date.now();
   let response: Response;
   try {
-    response = await fetch(`https://graph.facebook.com/${version}/${metaPixelId}/events`, {
+    response = await fetch(`https://graph.facebook.com/${version}/${pixelId}/events`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify(payload),
@@ -196,12 +212,14 @@ export async function sendMetaPurchase(session: Stripe.Checkout.Session, paidAt:
   }
   // Never retain payloads, tokens, PII or Meta's free-form error messages.
   const result = await response.json().catch(() => null);
-  if (!response.ok || result?.events_received !== 1) {
-    throw metaDeliveryFailure(response.status, result, accessToken);
+  if (!response.ok || result?.events_received !== data.length) {
+    throw metaDeliveryFailure(response.status, result, accessToken, eventNames);
   }
   const acceptedAt = Date.now();
-  console.info("Meta CAPI Purchase accepted", {
+  console.info(events === "donate" ? "Meta CAPI Donate accepted" : "Meta CAPI Purchase accepted", {
     // Correlate retries without logging Checkout IDs, matching data or tokens.
+    pixel_id: pixelId,
+    event_names: data.map(event => event.event_name),
     event_ref: hash(session.id).slice(0, 16),
     event_time: paidAt,
     accepted_at: new Date(acceptedAt).toISOString(),

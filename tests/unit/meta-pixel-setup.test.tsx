@@ -16,7 +16,7 @@ function readScript(markup: string, id: string) {
   return markup.match(new RegExp(`<script id="${id}">([\\s\\S]*?)<\\/script>`))?.[1];
 }
 
-async function bootstrap(primary?: string) {
+async function bootstrap(primary?: string, hostname = "donate.mealsupport.org") {
   vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", primary);
   const { default: RootLayout } = await import("@/app/layout");
   const markup = renderToStaticMarkup(RootLayout({ children: null }));
@@ -31,7 +31,7 @@ async function bootstrap(primary?: string) {
     getElementsByTagName: () => [],
     head: { appendChild: () => undefined },
   };
-  const queueContext: Record<string, unknown> = { document: inertDocument };
+  const queueContext: Record<string, unknown> = { document: inertDocument, location: { hostname } };
   queueContext.window = queueContext;
   // Execute only the site's own queue bootstrap against an inert document: no
   // Meta network requests or fake production conversions are emitted here.
@@ -55,11 +55,11 @@ async function bootstrap(primary?: string) {
 describe("primary Meta Pixel", () => {
   it("queues init and one PageView before any Pixel SDK request", async () => {
     const { markup, queue, inserted } = await bootstrap();
-    expect(queue).toEqual([["init", "1116237120993773"], ["track", "PageView"]]);
+    expect(queue).toEqual([["init", "1116237120993773"], ["init", "1142267214941539"], ["track", "PageView"]]);
     // The queue bootstrap must not fetch the SDK; that is deferred to window load.
     expect(inserted).toEqual([]);
     expect(markup).toContain("https://www.facebook.com/tr?id=1116237120993773&amp;ev=PageView&amp;noscript=1");
-    expect(markup).not.toContain("2187720428848027");
+    expect(queue.flat()).not.toContain("2187720428848027");
     const { metaPixelId } = await import("@/lib/meta/config");
     expect(metaPixelId).toBe("1116237120993773");
   });
@@ -72,8 +72,8 @@ describe("primary Meta Pixel", () => {
   });
 
   it("uses an explicitly configured dataset without initializing another Pixel", async () => {
-    const { queue, markup } = await bootstrap("2187720428848027");
+    const { queue } = await bootstrap("2187720428848027", "foodhope.org");
     expect(queue).toEqual([["init", "2187720428848027"], ["track", "PageView"]]);
-    expect(markup).not.toContain("1116237120993773");
+    expect(queue.flat()).not.toContain("1142267214941539");
   });
 });

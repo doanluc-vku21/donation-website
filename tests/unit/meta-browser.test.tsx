@@ -1,3 +1,4 @@
+// @vitest-environment-options {"url":"https://donate.mealsupport.org/"}
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MetaPixelPurchase } from "@/components/analytics/meta-pixel-purchase";
@@ -41,26 +42,34 @@ describe("Meta browser attribution", () => {
 describe("Meta browser Purchase", () => {
   it("uses the server's event ID and suppresses reload/remount duplicates", () => {
     window.fbq = vi.fn();
-    const props = { sessionId: "cs_browser_once", value: 51.75, currency: "usd", frequency: "one_time" };
+    const props = { dualPixelCheckout: true, sessionId: "cs_browser_once", value: 51.75, currency: "usd", frequency: "one_time" };
     const view = render(<MetaPixelPurchase {...props} />);
     expect(window.fbq).toHaveBeenCalledWith("track", "Purchase", expect.objectContaining({ value: 51.75, currency: "USD" }),
       { eventID: "purchase_cs_browser_once" });
+    expect(window.fbq).toHaveBeenCalledWith("track", "Donate", expect.objectContaining({ value: 51.75, currency: "USD" }),
+      { eventID: "donate-cs_browser_once" });
     view.unmount(); render(<MetaPixelPurchase {...props} />);
-    expect(window.fbq).toHaveBeenCalledTimes(1);
+    expect(window.fbq).toHaveBeenCalledTimes(2);
+  });
+  it("keeps a checkout from another site on the original Pixel", () => {
+    window.fbq = vi.fn();
+    render(<MetaPixelPurchase dualPixelCheckout={false} sessionId="cs_other" value={3} currency="usd" frequency="one_time" />);
+    expect(window.fbq).toHaveBeenCalledExactlyOnceWith("trackSingle", "1116237120993773", "Purchase",
+      expect.objectContaining({ value: 3 }), { eventID: "purchase_cs_other" });
   });
   it("waits for a delayed Pixel bootstrap", () => {
     vi.useFakeTimers();
-    render(<MetaPixelPurchase sessionId="cs_delayed" value={20} currency="usd" frequency="monthly" />);
+    render(<MetaPixelPurchase dualPixelCheckout sessionId="cs_delayed" value={20} currency="usd" frequency="monthly" />);
     window.fbq = vi.fn();
     act(() => { vi.advanceTimersByTime(500); });
-    expect(window.fbq).toHaveBeenCalledOnce();
+    expect(window.fbq).toHaveBeenCalledTimes(2);
   });
   it("still sends when storage is unavailable and rejects invalid amounts", () => {
     window.fbq = vi.fn();
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
-    render(<MetaPixelPurchase sessionId="cs_storage_blocked" value={25} currency="eur" frequency="one_time" />);
-    render(<MetaPixelPurchase sessionId="cs_invalid" value={NaN} currency="usd" frequency="one_time" />);
-    expect(window.fbq).toHaveBeenCalledOnce();
+    render(<MetaPixelPurchase dualPixelCheckout sessionId="cs_storage_blocked" value={25} currency="eur" frequency="one_time" />);
+    render(<MetaPixelPurchase dualPixelCheckout sessionId="cs_invalid" value={NaN} currency="usd" frequency="one_time" />);
+    expect(window.fbq).toHaveBeenCalledTimes(2);
   });
 });

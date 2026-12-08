@@ -2,12 +2,10 @@
 
 declare global {
   interface Window {
-    fbq?: (
-      action: string,
-      event: string,
-      params?: Record<string, unknown>,
-      options?: Record<string, unknown>,
-    ) => void;
+    fbq?: {
+      (action: string, event: string, params?: Record<string, unknown>, options?: Record<string, unknown>): void;
+      (action: "trackSingle", pixelId: string, event: string, params: Record<string, unknown>, options: Record<string, unknown>): void;
+    };
   }
 }
 

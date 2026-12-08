@@ -3,6 +3,7 @@ import {
 } from "next/server";
 
 import Stripe from "stripe";
+import { isDualPixelCheckout, metaPixelId, secondaryMetaPixelId } from "@/lib/meta/config";
 import { metaCapiEnabled, sendMetaPurchase } from "@/lib/meta/server";
 import { getOrCreateDonor } from "@/lib/queries/donors";
 
@@ -843,15 +844,26 @@ async function deliverCheckoutPurchase(
 
   // Webhook snapshots are immutable; read fresh metadata on every retry.
   const latestSession = await stripe.checkout.sessions.retrieve(session.id);
-  if (latestSession.metadata?.meta_purchase_sent_at) return;
-
-  const sent = await sendMetaPurchase(latestSession, paidAt);
-  if (sent) {
-    // Concurrent deliveries/timeouts share event_id for Meta deduplication.
-    await stripe.checkout.sessions.update(session.id, {
-      metadata: { meta_purchase_sent_at: new Date().toISOString() },
-    });
-  }
+  const metadata = latestSession.metadata || {};
+  const dual = isDualPixelCheckout(metadata);
+  const pixelIds = dual ? [...new Set([metaPixelId, secondaryMetaPixelId])] : [metaPixelId];
+  const outcomes = await Promise.allSettled(pixelIds.map(async pixelId => {
+    const primary = pixelId === metaPixelId;
+    const marker = dual ? `meta_paid_${pixelId}_sent_at` : "meta_purchase_sent_at";
+    if (metadata[marker]) return;
+    const purchaseSent = primary && Boolean(metadata.meta_purchase_sent_at);
+    const events = dual ? (purchaseSent ? "donate" : "both") : "purchase";
+    if (await sendMetaPurchase(latestSession, paidAt, pixelId, events)) {
+      const at = new Date().toISOString();
+      const markers: Record<string, string> = { [marker]: at };
+      if (primary && !purchaseSent) markers.meta_purchase_sent_at = at;
+      // Stripe merges individual metadata keys, including concurrent writes for the other Pixel.
+      await stripe.checkout.sessions.update(session.id, { metadata: markers });
+    }
+  }));
+  const failures = outcomes.filter(outcome => outcome.status === "rejected");
+  if (failures.length === 1) throw failures[0].reason;
+  if (failures.length) throw new AggregateError(failures.map(failure => failure.reason), "Meta delivery failed for both Pixels.");
 }
 
 async function handleCheckoutSessionCompleted(

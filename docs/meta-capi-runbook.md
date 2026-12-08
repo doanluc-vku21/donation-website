@@ -19,6 +19,31 @@ purchases measure different things. Compare the same payment, date range,
 account timezone, and attribution settings before diagnosing a discrepancy.
 An organic donation does not necessarily become an ad-attributed purchase.
 
+## Dual-Pixel release for donate.mealsupport.org
+
+On this host, initialize primary Pixel `1116237120993773` and secondary Pixel
+`1142267214941539`. For a confirmed paid Checkout, send both `Purchase`
+(`purchase_<Session ID>`) and `Donate` (`donate-<Session ID>`). Both use the
+same charged total, currency and original visitor attribution. Other domains
+on this deployment keep the original primary-only integration. The Checkout
+creation routes record the hostname so a webhook can determine the scope even
+when the browser returns to a different domain.
+
+The primary uses the server-only `META_PIXEL_1_TOKEN` or the existing
+`META_CAPI_ACCESS_TOKEN`. The second dataset requires its own
+`META_PIXEL_2_TOKEN`. Each batch requires an acknowledgement for both
+events. Each Pixel has a Stripe Session marker `meta_paid_<pixel ID>_sent_at`.
+The primary also retains `meta_purchase_sent_at` for rollback. When that
+legacy marker alone is present, send only Donate to the primary and both
+events to the secondary on an eligible retry.
+
+Before promoting, confirm both destinations and check automatic Donate rules
+and overlapping Stripe senders. Run Test Events for each dataset using its
+own isolated test code (`META_TEST_EVENT_CODE` or
+`META_PIXEL_2_TEST_EVENT_CODE` respectively). Verify both event names, IDs
+and amounts per source and per Pixel. Keep both test codes out of Production.
+Use the previous Vercel production deployment for a full tracking rollback.
+
 ## 1. Establish scope and baseline
 
 1. Confirm authorization for the intended dataset, credential generation,

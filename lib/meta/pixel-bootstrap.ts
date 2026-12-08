@@ -1,4 +1,4 @@
-import { metaBrowserPixelIds } from "@/lib/meta/config";
+import { dualPixelHost, metaPixelId, secondaryMetaPixelId } from "@/lib/meta/config";
 
 // Queue only: this script never requests anything over the network. fbevents.js
 // replays window.fbq's queue once it arrives, so init/PageView order and the
@@ -14,7 +14,10 @@ export const metaPixelQueueScript = `!function(f){
   n.version = '2.0';
   n.queue = [];
 }(window);
-${metaBrowserPixelIds.map((pixelId) => `fbq('init', ${JSON.stringify(pixelId)});`).join("\n")}
+fbq('init', ${JSON.stringify(metaPixelId)});
+if (window.location.hostname === ${JSON.stringify(dualPixelHost)} && ${JSON.stringify(metaPixelId)} !== ${JSON.stringify(secondaryMetaPixelId)}) {
+  fbq('init', ${JSON.stringify(secondaryMetaPixelId)});
+}
 fbq('track', 'PageView');
 `;
 

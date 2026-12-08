@@ -3,7 +3,7 @@ import { convertUsdMinimumToWholeCurrencyMinor as pageMinimumMinor } from "@/lib
 import {
   NextResponse,
 } from "next/server";
-import { captureMetaRequest } from "@/lib/meta/server";
+import { captureMetaCheckoutRequest } from "@/lib/meta/server";
 import { isMonthlyOnlyDonationPage } from "@/lib/donation-page-policy";
 
 import {
@@ -473,7 +473,7 @@ export async function POST(
      * The webhook already falls back to session.customer_details.
      */
     const metadata = {
-      ...captureMetaRequest(request),
+      ...captureMetaCheckoutRequest(request),
       checkout_source:
         "express_amount_step",
 

@@ -53,7 +53,7 @@ afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 describe("signed Stripe webhook and Meta delivery", () => {
   it("sends alongside the existing-donation path, using the original event time, and records acceptance", async () => {
     expect((await POST(request())).status).toBe(200);
-    expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000010);
+    expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000010, "1116237120993773", "purchase");
     expect(mocks.update).toHaveBeenCalledWith("cs_webhook", {
       metadata: { meta_purchase_sent_at: expect.any(String) },
     });
@@ -62,6 +62,35 @@ describe("signed Stripe webhook and Meta delivery", () => {
     mocks.retrieve.mockResolvedValue({ ...paidSession, metadata: { ...paidSession.metadata, meta_purchase_sent_at: "already-sent" } });
     expect((await POST(request())).status).toBe(200);
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+  it.each(["1116237120993773", "1142267214941539"])("retries only the unacknowledged Pixel when %s fails", async failedPixel => {
+    const metadata: Record<string, string> = { ...paidSession.metadata, meta_checkout_host: "donate.mealsupport.org" };
+    mocks.retrieve.mockImplementation(async () => ({ ...paidSession, metadata: { ...metadata } }));
+    mocks.update.mockImplementation(async (_id, update) => Object.assign(metadata, update.metadata));
+    mocks.send.mockImplementation(async (_session, _time, pixel) => {
+      if (pixel === failedPixel) throw new Error("Meta unavailable");
+      return true;
+    });
+    expect((await POST(request())).status).toBe(500);
+    expect(mocks.send.mock.calls.map(call => call.slice(2))).toEqual([
+      ["1116237120993773", "both"], ["1142267214941539", "both"],
+    ]);
+    expect(metadata[`meta_paid_${failedPixel}_sent_at`]).toBeUndefined();
+    mocks.send.mockClear().mockResolvedValue(true);
+    mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "existing" }, error: null })
+      .mockResolvedValueOnce({ data: null, error: null });
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.send.mock.calls.map(call => call.slice(2))).toEqual([[failedPixel, "both"]]);
+    expect(metadata.meta_purchase_sent_at).toBeTruthy();
+  });
+  it("honors a legacy primary Purchase marker independently of Donate and the other Pixel", async () => {
+    mocks.retrieve.mockResolvedValue({ ...paidSession, metadata: { ...paidSession.metadata,
+      meta_source_url: "https://donate.mealsupport.org/gaza-food", meta_purchase_sent_at: "existing",
+    } });
+    expect((await POST(request())).status).toBe(200);
+    expect(mocks.send.mock.calls.map(call => call.slice(2))).toEqual([
+      ["1116237120993773", "donate"], ["1142267214941539", "both"],
+    ]);
   });
   it("returns 500 on delivery failure so Stripe retries even though the donation exists", async () => {
     mocks.send.mockRejectedValue(new Error("Meta CAPI unavailable"));
@@ -119,7 +148,7 @@ describe("signed Stripe webhook and Meta delivery", () => {
     mocks.maybeSingle.mockResolvedValueOnce({ data: { id: "donation-existing" }, error: null })
       .mockResolvedValueOnce({ data: null, error: null });
     expect((await POST(request())).status).toBe(200);
-    expect(mocks.send.mock.calls).toEqual([[paidSession, 1700000010], [paidSession, 1700000010]]);
+    expect(mocks.send.mock.calls).toEqual([[paidSession, 1700000010, "1116237120993773", "purchase"], [paidSession, 1700000010, "1116237120993773", "purchase"]]);
   });
   it("keeps both failure causes visible when accounting and CAPI fail together", async () => {
     const accountingError = new Error("Database unavailable");
@@ -135,7 +164,7 @@ describe("signed Stripe webhook and Meta delivery", () => {
   it("also delivers asynchronously confirmed payments", async () => {
     mocks.constructEvent.mockReturnValue({ type: "checkout.session.async_payment_succeeded", created: 1700000090, data: { object: paidSession } });
     expect((await POST(request())).status).toBe(200);
-    expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000090);
+    expect(mocks.send).toHaveBeenCalledWith(paidSession, 1700000090, "1116237120993773", "purchase");
   });
   it("does not send unpaid, missing-signature or invalid-signature events", async () => {
     mocks.constructEvent.mockReturnValueOnce({ type: "checkout.session.completed", data: { object: { ...paidSession, payment_status: "unpaid" } } });

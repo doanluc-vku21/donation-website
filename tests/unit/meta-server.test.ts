@@ -4,7 +4,7 @@ import type Stripe from "stripe";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-import { buildMetaPurchase, buildMetaUserData, captureMetaRequest, sendMetaPurchase } from "@/lib/meta/server";
+import { buildMetaPurchase, buildMetaUserData, captureMetaCheckoutRequest, captureMetaRequest, sendMetaPurchase } from "@/lib/meta/server";
 
 function session(overrides: Partial<Stripe.Checkout.Session> = {}) {
   return {
@@ -58,6 +58,13 @@ describe("Meta matching data", () => {
     expect(captureMetaRequest(request)).not.toHaveProperty("meta_ip_address");
   });
 
+  it("records the original Checkout host even without a referrer and leaves it untouched on updates", () => {
+    const req = new Request("https://donate.mealsupport.org/api/stripe/checkout");
+    expect(captureMetaCheckoutRequest(req)).toEqual({ meta_checkout_host: "donate.mealsupport.org" });
+    expect(captureMetaRequest(new Request("https://foodhope.org/api/stripe/express-checkout/update")))
+      .not.toHaveProperty("meta_checkout_host");
+  });
+
   it("does not invent Facebook cookies or accept foreign source URLs", () => {
     const request = new Request("https://donate.example/api/stripe/checkout", { headers: {
       cookie: "_fbp=bad; _fbc=%xx", referer: "https://other.example/?fbclid=Forged", "x-forwarded-for": "not-an-ip",
@@ -105,6 +112,26 @@ describe("Meta delivery", () => {
     fetch.mockResolvedValueOnce(new Response(JSON.stringify({ events_received: 0 }), { status: 200 }));
     await expect(sendMetaPurchase(session(), 1700000000)).rejects.toThrow("did not accept");
   });
+  it("sends the same two conversions with dataset-specific credentials and requires both acknowledgements", async () => {
+    enable();
+    vi.stubEnv("META_PIXEL_1_TOKEN", "token-a");
+    vi.stubEnv("META_PIXEL_2_TOKEN", "token-b");
+    const fetch = vi.fn().mockImplementation(async () => Response.json({ events_received: 2 }));
+    vi.stubGlobal("fetch", fetch);
+    const pixels = ["1116237120993773", "1142267214941539"];
+    for (const pixel of pixels) await sendMetaPurchase(session(), 1700000000, pixel, "both");
+    const requests = fetch.mock.calls.map(([url, options]) => ({ url, token: options.headers.Authorization, body: JSON.parse(options.body) }));
+    expect(requests.map(item => item.url)).toEqual(pixels.map(id => `https://graph.facebook.com/v25.0/${id}/events`));
+    expect(requests.map(item => item.token)).toEqual(["Bearer token-a", "Bearer token-b"]);
+    expect(requests[1].body).toEqual(requests[0].body);
+    const purchase = buildMetaPurchase(session(), 1700000000);
+    expect(requests[0].body.data).toEqual([purchase, { ...purchase, event_name: "Donate", event_id: "donate-cs_test_emq" }]);
+    fetch.mockResolvedValueOnce(Response.json({ events_received: 1 }));
+    await expect(sendMetaPurchase(session(), 1700000000, pixels[1], "both")).rejects.toThrow("did not accept");
+    vi.stubEnv("META_PIXEL_2_TOKEN", "");
+    await expect(sendMetaPurchase(session(), 1700000000, pixels[1], "both")).rejects.toThrow("Pixel 2");
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
   it("records acceptance latency without logging matching data, session IDs or response bodies", async () => {
     enable();
     const log = vi.spyOn(console, "info").mockImplementation(() => {});
@@ -112,6 +139,7 @@ describe("Meta delivery", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ events_received: 1, messages: ["private-response"] }), { status: 200 })));
     expect(await sendMetaPurchase(session({ customer_email: "private@example.com" }), 1700000000)).toBe(true);
     expect(log).toHaveBeenCalledWith("Meta CAPI Purchase accepted", {
+      pixel_id: "1116237120993773", event_names: ["Purchase"],
       event_ref: sha("cs_test_emq").slice(0, 16), event_time: 1700000000,
       accepted_at: "2023-11-14T22:13:22.077Z", delivery_lag_ms: 2077, request_duration_ms: 77,
     });
