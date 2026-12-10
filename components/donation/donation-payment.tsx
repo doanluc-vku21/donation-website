@@ -23,6 +23,7 @@ import type {
   Locale,
 } from "@/lib/i18n";
 import type { DonationFrequency } from "@/lib/sample-data";
+import { getMonthlyAuthorizationText } from "@/lib/monthly-authorization";
 
 const paymentLabels = {
   en: {
@@ -49,8 +50,6 @@ const paymentLabels = {
 
     loading:
       "Loading secure payment...",
-    monthlyAuthorization:
-      "You authorize a monthly donation of {amount} until canceled. Cancel anytime.",
   },
 
   fr: {
@@ -77,8 +76,6 @@ const paymentLabels = {
 
     loading:
       "Chargement du paiement sécurisé...",
-    monthlyAuthorization:
-      "Vous autorisez un don mensuel de {amount} jusqu’à résiliation. Annulation à tout moment.",
   },
 
   de: {
@@ -105,8 +102,6 @@ const paymentLabels = {
 
     loading:
       "Sichere Zahlung wird geladen...",
-    monthlyAuthorization:
-      "Sie autorisieren eine monatliche Spende von {amount} bis zur Kündigung. Jederzeit kündbar.",
   },
 
   es: {
@@ -133,8 +128,6 @@ const paymentLabels = {
 
     loading:
       "Cargando pago seguro...",
-    monthlyAuthorization:
-      "Autorizas una donación mensual de {amount} hasta que la canceles. Puedes cancelar en cualquier momento.",
   },
 
   ar: {
@@ -161,8 +154,6 @@ const paymentLabels = {
 
     loading:
       "جارٍ تحميل الدفع الآمن...",
-    monthlyAuthorization:
-      "أنت تفوّض تبرعًا شهريًا بقيمة {amount} حتى الإلغاء. يمكنك الإلغاء في أي وقت.",
   },
 } satisfies Record<
   Locale,
@@ -550,7 +541,7 @@ function PaymentForm({
 
         {frequency === "monthly" && (
           <p className="mt-3 text-[12px] leading-5 text-[#56675e]">
-            {labels.monthlyAuthorization.replace("{amount}", amountLabel)}
+            {getMonthlyAuthorizationText(locale, amountLabel)}
           </p>
         )}
 
