@@ -1,3 +1,4 @@
+import { hiddenPaymentMethodReuseAgreement } from "@/lib/monthly-authorization";
 import { getDonationPageMinimumUsdCents, isStandardUpsellDonationPage } from "@/lib/donation-page-policy";
 import { convertUsdMinimumToWholeCurrencyMinor as pageMinimumMinor } from "@/lib/money";
 import {
@@ -635,6 +636,7 @@ export async function POST(
                   {
                     metadata,
                   },
+                ...hiddenPaymentMethodReuseAgreement,
               }
             : {}),
         },
