@@ -95,6 +95,18 @@ type ChargedDonationRow = {
   charged_currency: string | null;
 };
 
+/*
+ * Recent donations are rendered into every campaign page's HTML. The RPC's
+ * `donation_limit` argument alone does not bound the result in production:
+ * the live /help-gaza payload carried about 1,000 rows, the PostgREST row
+ * ceiling, which roughly doubled the HTML size and the rows read per render.
+ * The request also sets `.limit()`, and the mapped list is trimmed, so the
+ * page receives at most this many rows. The charged-currency lookup uses the
+ * same window, so every listed donation can show the amount actually charged.
+ * The contribution badge uses the exact count, not this list.
+ */
+export const RECENT_DONATION_LIMIT = 100;
+
 async function loadCampaignBySlug(
   slug: string,
 ): Promise<
@@ -207,8 +219,10 @@ async function loadCampaignBySlug(
             campaign.id,
 
           donation_limit:
-            100,
+            RECENT_DONATION_LIMIT,
         },
+      ).limit(
+        RECENT_DONATION_LIMIT,
       ),
 
       Promise.resolve(
@@ -218,7 +232,7 @@ async function loadCampaignBySlug(
           .eq("campaign_id", campaign.id)
           .eq("status", "succeeded")
           .order("created_at", { ascending: false })
-          .limit(100),
+          .limit(RECENT_DONATION_LIMIT),
       ).catch(() => ({ data: null, error: null })),
 
       // The contribution badge must not be derived from the truncated recent
@@ -297,6 +311,9 @@ async function loadCampaignBySlug(
     (
       recentResult.data ??
       []
+    ).slice(
+      0,
+      RECENT_DONATION_LIMIT,
     ).map(
       (
         row:
