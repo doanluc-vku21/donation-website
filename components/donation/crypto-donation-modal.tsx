@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Check, Coins, Copy, X } from "lucide-react";
 import type { Currency } from "@/lib/currency";
 import { getDirection, type Locale } from "@/lib/i18n";
@@ -221,7 +222,7 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
   const gift = formatMoney(amountMinor, currency, locale, { hideZeroDecimals: true, currencyDisplay: "narrowSymbol" });
   const thankYouHref = `/thank-you?method=crypto&lang=${locale}`;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
@@ -346,6 +347,7 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
