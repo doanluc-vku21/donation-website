@@ -239,18 +239,15 @@ describe("monthly-only direct Hosted Checkout", () => {
     { firstName: "", lastName: " Lovelace " },
     { firstName: "   ", lastName: "   " },
     {},
-  ])("accepts omitted or partial Akram names without inventing donor metadata: %j", async (names) => {
-    mocks.create.mockResolvedValue({ id: "cs_optional_names", url: "https://checkout.stripe.com/c/pay/unit_optional" });
+  ])("rejects omitted or partial Akram names before contacting Stripe: %j", async (names) => {
     const response = await hostedCheckout(request(akram, { donor: { email: " Unit@Example.com ", displayPublicly: false, ...names } }));
-    expect(response.status).toBe(200);
-    expect(mocks.create.mock.calls[0][0]).toMatchObject({ mode: "subscription", customer_email: "unit@example.com", metadata: {
-      donor_first_name: names.firstName?.trim() ?? "", donor_last_name: names.lastName?.trim() ?? "",
-      donor_email: "unit@example.com", display_name: "Anonymous", frequency: "monthly",
-    } });
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe("Please enter your name and email.");
+    expect(mocks.create).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, "", "invalid-email", "donor@"])("still rejects missing or invalid email when names are optional: %s", async (email) => {
-    const response = await hostedCheckout(request(akram, { donor: { email } }));
+  it.each([undefined, "", "invalid-email", "donor@"])("still rejects missing or invalid email when names are given: %s", async (email) => {
+    const response = await hostedCheckout(request(akram, { donor: { firstName: "Ada", lastName: "Lovelace", email } }));
     expect(response.status).toBe(400);
     expect((await response.json()).error).toMatch(/email/i);
     expect(mocks.create).not.toHaveBeenCalled();
