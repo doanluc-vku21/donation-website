@@ -492,15 +492,15 @@ describe("Apple Pay session loading", () => {
     mountModal(); await advance(121); openModal(); await advance(1);
     const wallet = screen.getByTestId("wallet-session");
     expect(wallet.closest("[inert]")).toBeNull();
-    expect(screen.getByText("or")).toBeInTheDocument();
+    expect(screen.getByTestId("wallet-card-divider")).toBeInTheDocument();
     act(() => { walletAvailability.get("cs_akram_secret")!(false); });
     expect(wallet.closest("[inert]")).not.toBeNull();
-    expect(screen.queryByText("or")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("wallet-card-divider")).not.toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
     act(() => { walletAvailability.get("cs_akram_secret")!(true); });
     expect(screen.getByTestId("wallet-session")).toBe(wallet);
     expect(wallet.closest("[inert]")).toBeNull();
-    expect(screen.getByText("or")).toBeInTheDocument();
+    expect(screen.getByTestId("wallet-card-divider")).toBeInTheDocument();
   });
 
   it("shows the one-time wallet first and reuses the monthly wallet when switching back on Akram", async () => {
