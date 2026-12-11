@@ -18,3 +18,13 @@ a phone number (fewer than 7 or more than 15 digits, or letters).
 No database schema, Stripe setting or environment variable changes. Unit tests
 for the normalizer were added; they were written without a local install, so run
 `npm test` before relying on them.
+
+## Country code picker (later the same day)
+
+The phone field now has a country-code picker (flag and calling code) in front
+of the number, like the Fundraise Up form. `/api/geo` returns the visitor's
+country from Vercel's `x-vercel-ip-country` header to preselect it; a country
+the donor picks is never overwritten, and the lookup is skipped in unit tests.
+`lib/phone-country-codes.ts` combines the country with the typed number,
+dropping the local trunk 0 (kept for Italy, San Marino and the Vatican). A
+number typed with its own `+` or `00` prefix keeps its own country code.

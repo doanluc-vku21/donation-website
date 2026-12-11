@@ -107,6 +107,7 @@ export type UiTranslations = {
   emailAddress: string;
   phoneNumber: string;
   phonePlaceholder: string;
+  phoneCountryCode: string;
 
   monthlyGift: string;
   oneTimeGift: string;
@@ -346,7 +347,10 @@ const en: UiTranslations = {
     "Phone number (optional)",
 
   phonePlaceholder:
-    "+1 202 555 0123",
+    "202 555 0123",
+
+  phoneCountryCode:
+    "Country code",
 
   monthlyGift:
     "Monthly gift",
@@ -629,7 +633,10 @@ const fr: UiTranslations = {
     "Numéro de téléphone (facultatif)",
 
   phonePlaceholder:
-    "+33 6 12 34 56 78",
+    "6 12 34 56 78",
+
+  phoneCountryCode:
+    "Indicatif du pays",
 
   monthlyGift:
     "Don mensuel",
@@ -906,7 +913,10 @@ const de: UiTranslations = {
     "Telefonnummer (optional)",
 
   phonePlaceholder:
-    "+49 151 23456789",
+    "151 23456789",
+
+  phoneCountryCode:
+    "Ländervorwahl",
 
   monthlyGift:
     "Monatliche Spende",
@@ -1183,7 +1193,10 @@ const es: UiTranslations = {
     "Teléfono (opcional)",
 
   phonePlaceholder:
-    "+34 612 345 678",
+    "612 345 678",
+
+  phoneCountryCode:
+    "Código de país",
 
   monthlyGift:
     "Donación mensual",
@@ -1460,7 +1473,10 @@ const ar: UiTranslations = {
     "رقم الهاتف (اختياري)",
 
   phonePlaceholder:
-    "+971 50 123 4567",
+    "50 123 4567",
+
+  phoneCountryCode:
+    "رمز الدولة",
 
   monthlyGift:
     "تبرع شهري",

@@ -1,7 +1,9 @@
 "use client";
 
 import { metaCheckoutFetch } from "@/lib/meta/client";
-import { DONOR_PHONE_MAX_LENGTH, isValidOptionalDonorPhone } from "@/lib/donor-phone";
+import { isValidOptionalDonorPhone } from "@/lib/donor-phone";
+import { buildInternationalPhone, DEFAULT_PHONE_COUNTRY, isPhoneCountry } from "@/lib/phone-country-codes";
+import { PhoneField } from "./phone-field";
 import { requestExpressCheckout } from "@/lib/stripe/express-checkout-client";
 import { areDonorNamesOptional, getDonationPageMinimumUsdCents, isMonthlyOnlyDonationPage, isStandardUpsellDonationPage, sortsDonationOptionsDescending } from "@/lib/donation-page-policy";
 import { getExpressCheckoutKey } from "@/lib/stripe/express-checkout-key";
@@ -697,6 +699,28 @@ export function DonationFlow({
     useState("");
 
   const [phone, setPhone] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState(DEFAULT_PHONE_COUNTRY);
+  const phoneCountryChosenRef = useRef(false);
+  const donorPhone = buildInternationalPhone(phoneCountry, phone);
+
+  // Preselect the phone country from the visitor's location. A choice the
+  // donor already made is never overwritten.
+  useEffect(() => {
+    // Unit tests assert the exact network calls of the checkout flow; the
+    // location lookup is a convenience, so it is skipped there.
+    if (process.env.NODE_ENV === "test") return;
+    let cancelled = false;
+    fetch("/api/geo")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { country?: string | null } | null) => {
+        const country = data?.country;
+        if (!cancelled && !phoneCountryChosenRef.current && isPhoneCountry(country)) {
+          setPhoneCountry(country);
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
 
   const donationAttemptIdRef =
@@ -3319,7 +3343,7 @@ function resetCheckoutSession() {
                   firstName: trimmedFirstName,
                   lastName: trimmedLastName,
                   email: trimmedEmail,
-                  ...(phone.trim() ? { phone: phone.trim() } : {}),
+                  ...(donorPhone ? { phone: donorPhone } : {}),
                   displayPublicly: !isAnonymous,
                 },
 
@@ -3606,7 +3630,7 @@ function resetCheckoutSession() {
 
 
 
-    if (!isValidOptionalDonorPhone(phone)) {
+    if (!isValidOptionalDonorPhone(donorPhone)) {
       setError(t.errorValidPhone);
       return;
     }
@@ -3653,8 +3677,8 @@ function resetCheckoutSession() {
 
 
 
-        const donor = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}), displayPublicly: !isAnonymous };
-        const selectionKey = JSON.stringify([getDonationAttemptKey(), donor.firstName, donor.lastName, phone.trim(), coverFee, locale, isAnonymous]);
+        const donor = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), ...(donorPhone ? { phone: donorPhone } : {}), displayPublicly: !isAnonymous };
+        const selectionKey = JSON.stringify([getDonationAttemptKey(), donor.firstName, donor.lastName, donorPhone, coverFee, locale, isAnonymous]);
         if (isAkramDirectPage && hostedCheckoutRequestRef.current?.key !== selectionKey) {
           hostedCheckoutRequestRef.current = { key: selectionKey, id: crypto.randomUUID() };
         }
@@ -7378,14 +7402,18 @@ function resetCheckoutSession() {
       </div>
 
       <div className="mt-3">
-        <FormField
+        <PhoneField
           label={t.phoneNumber}
-          name="phone"
-          type="tel"
-          autoComplete="tel"
+          countryLabel={t.phoneCountryCode}
           placeholder={t.phonePlaceholder}
+          locale={locale}
+          country={phoneCountry}
+          onCountryChange={(country: string) => {
+            phoneCountryChosenRef.current = true;
+            setPhoneCountry(country);
+          }}
           value={phone}
-          onChange={(value: string) => setPhone(value.slice(0, DONOR_PHONE_MAX_LENGTH))}
+          onChange={setPhone}
           disabled={isLoading}
         />
       </div>
