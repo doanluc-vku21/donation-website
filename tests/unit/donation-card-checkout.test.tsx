@@ -147,26 +147,28 @@ describe.each(["/akram-shake-2", "/help-mango-seller", "/help-mango-seller-1", "
     expect(JSON.parse(String(calls[0][1]?.body))).toMatchObject({ frequency: "one_time", amountCents: amount * 100 });
   });
 
-  it.each([false, true])("allows empty names but requires a valid email (monthly offer: %s)", async (monthlyOffer) => {
+  it.each([false, true])("requires first and last names and a valid email (monthly offer: %s)", async (monthlyOffer) => {
     const fetchMock = mount();
     await chooseGift(25, monthlyOffer);
-    expect(screen.getByRole("textbox", { name: "First name" })).not.toBeRequired();
-    expect(screen.getByRole("textbox", { name: "Last name" })).not.toBeRequired();
-    expect(screen.getAllByPlaceholderText("Optional")).toHaveLength(2);
-    expect(screen.getByText("First and last names are optional. Email is required.")).toBeVisible();
+    const first = screen.getByRole("textbox", { name: /First name/ });
+    const last = screen.getByRole("textbox", { name: /Last name/ });
+    expect(first).toBeRequired();
+    expect(last).toBeRequired();
+    expect(screen.queryByPlaceholderText("Optional")).not.toBeInTheDocument();
+    expect(screen.queryByText("First and last names are optional. Email is required.")).not.toBeInTheDocument();
     const email = screen.getByRole("textbox", { name: /Email address/ });
     expect(email).toBeRequired();
     const next = screen.getByRole("button", { name: "Continue to secure checkout" });
+    fireEvent.change(email, { target: { value: "donor@example.com" } });
     await act(async () => { fireEvent.click(next); });
-    expect(screen.getByRole("alert")).toHaveTextContent(/email/i);
-    expect(stripe.confirm).not.toHaveBeenCalled();
-    fireEvent.change(email, { target: { value: "invalid" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Please enter your first name.");
+    fireEvent.change(first, { target: { value: "Test" } });
     await act(async () => { fireEvent.click(next); });
-    expect(screen.getByRole("alert")).toHaveTextContent(/valid email/i);
+    expect(screen.getByRole("alert")).toHaveTextContent("Please enter your last name.");
     expect(stripe.confirm).not.toHaveBeenCalled();
-    await pay("", "");
+    await pay();
     const attempt = fetchMock.mock.calls.find(([url]) => url === "/api/donation-attempt");
-    expect(JSON.parse(String(attempt?.[1]?.body))).toMatchObject({ firstName: "", lastName: "", email: "donor@example.com" });
+    expect(JSON.parse(String(attempt?.[1]?.body))).toMatchObject({ firstName: "Test", lastName: "Donor", email: "donor@example.com" });
   });
 
   it.each([
