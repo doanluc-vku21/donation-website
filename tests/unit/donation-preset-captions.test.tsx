@@ -70,18 +70,18 @@ describe("help-gaza preset grid", () => {
     expect(radios.map(radio => radio.getAttribute("aria-label"))).toEqual([
       "$1,000",
       "$500",
-      "$250",
-      "$100 Recommended",
+      "$250 Recommended",
+      "$100",
       "$50",
       "$25",
     ]);
     for (const copy of IMPACT_COPY) {
       expect(screen.getByText(copy)).toBeVisible();
     }
-    expect(screen.getByRole("radio", { name: "$100 Recommended" })).toBeChecked();
-    expect(screen.getByPlaceholderText("Enter amount")).toHaveValue(100);
-    expect(screen.getByText("Total").parentElement).toHaveTextContent(/Total\s*\$100$/);
-    expect(screen.getByRole("button", { name: "Pay $100 by Card" })).toBeEnabled();
+    expect(screen.getByRole("radio", { name: "$250 Recommended" })).toBeChecked();
+    expect(screen.getByPlaceholderText("Enter amount")).toHaveValue(250);
+    expect(screen.getByText("Total").parentElement).toHaveTextContent(/Total\s*\$250$/);
+    expect(screen.getByRole("button", { name: "Pay $250 by Card" })).toBeEnabled();
   });
 
   it("keeps the same six boxes when the donor switches to monthly", () => {
