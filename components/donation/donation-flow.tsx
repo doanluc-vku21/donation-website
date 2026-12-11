@@ -4080,7 +4080,7 @@ function resetCheckoutSession() {
             <div
               aria-busy={hasValidAmount && expressLoading}
 
-              className={`relative ${expressLoading ? "min-h-[88px]" : "min-h-[48px]"}`}
+              className="relative min-h-[48px]"
 
             >
 
