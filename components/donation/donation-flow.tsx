@@ -47,7 +47,6 @@ import {
   ArrowRight,
   CalendarHeart,
   Check,
-  CreditCard,
   Gift,
   Heart,
   LockKeyhole,
@@ -4464,118 +4463,7 @@ function resetCheckoutSession() {
             )}
             <WalletDiagnostics />
 
-            {showDivider &&
-
-              expressAvailable && (
-
-              <div
-
-                dir="ltr"
-
-                className="
-
-                  my-4
-
-                  flex
-
-                  items-center
-
-                  gap-2
-
-                "
-
-              >
-
-                <span
-
-                  className="
-
-                    h-px
-
-                    min-w-0
-
-                    flex-1
-
-                    bg-[#dfe4e0]
-
-                  "
-
-                />
-
-
-
-                <span
-
-                  className="
-
-                    shrink-0
-
-                    text-[12px]
-
-                    font-medium
-
-                    lowercase
-
-                    text-[#68726c]
-
-                  "
-
-                >
-
-                  or
-
-                </span>
-
-
-
-                <div
-  className="
-    flex
-    shrink-0
-    items-center
-    text-[#5f6964]
-  "
->
-  <span
-    className="
-      inline-flex
-      items-center
-      gap-1.5
-      px-2
-      text-[12px]
-      font-medium
-    "
-  >
-    <CreditCard
-      aria-hidden="true"
-      className="size-4"
-    />
-
-    Card
-  </span>
-</div>
-
-
-
-                <span
-
-                  className="
-
-                    h-px
-
-                    min-w-0
-
-                    flex-1
-
-                    bg-[#dfe4e0]
-
-                  "
-
-                />
-
-              </div>
-
-            )}
+            {showDivider && expressAvailable && <div aria-hidden="true" data-testid="wallet-card-divider" className="h-3" />}
 
           </div>
     );
@@ -7014,15 +6902,6 @@ function resetCheckoutSession() {
 
 
 
-        <SecureText>
-
-          {
-
-            isAkramDirectPage ? t.securePaymentThroughStripe : t.securePaymentByStripe
-
-          }
-
-        </SecureText>
 
         {frequency === "one_time" && hasValidAmount && isCryptoDonationEnabled() && (
           <>
