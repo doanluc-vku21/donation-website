@@ -1,6 +1,7 @@
 "use client";
 
 import { metaCheckoutFetch } from "@/lib/meta/client";
+import { DONOR_PHONE_MAX_LENGTH, isValidOptionalDonorPhone } from "@/lib/donor-phone";
 import { requestExpressCheckout } from "@/lib/stripe/express-checkout-client";
 import { areDonorNamesOptional, getDonationPageMinimumUsdCents, isMonthlyOnlyDonationPage, isStandardUpsellDonationPage, sortsDonationOptionsDescending } from "@/lib/donation-page-policy";
 import { getExpressCheckoutKey } from "@/lib/stripe/express-checkout-key";
@@ -694,6 +695,8 @@ export function DonationFlow({
   ] =
 
     useState("");
+
+  const [phone, setPhone] = useState("");
 
 
   const donationAttemptIdRef =
@@ -3316,6 +3319,7 @@ function resetCheckoutSession() {
                   firstName: trimmedFirstName,
                   lastName: trimmedLastName,
                   email: trimmedEmail,
+                  ...(phone.trim() ? { phone: phone.trim() } : {}),
                   displayPublicly: !isAnonymous,
                 },
 
@@ -3602,6 +3606,11 @@ function resetCheckoutSession() {
 
 
 
+    if (!isValidOptionalDonorPhone(phone)) {
+      setError(t.errorValidPhone);
+      return;
+    }
+
     if (
 
       !hasValidAmount
@@ -3644,8 +3653,8 @@ function resetCheckoutSession() {
 
 
 
-        const donor = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), displayPublicly: !isAnonymous };
-        const selectionKey = JSON.stringify([getDonationAttemptKey(), donor.firstName, donor.lastName, coverFee, locale, isAnonymous]);
+        const donor = { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim(), ...(phone.trim() ? { phone: phone.trim() } : {}), displayPublicly: !isAnonymous };
+        const selectionKey = JSON.stringify([getDonationAttemptKey(), donor.firstName, donor.lastName, phone.trim(), coverFee, locale, isAnonymous]);
         if (isAkramDirectPage && hostedCheckoutRequestRef.current?.key !== selectionKey) {
           hostedCheckoutRequestRef.current = { key: selectionKey, id: crypto.randomUUID() };
         }
@@ -7366,6 +7375,19 @@ function resetCheckoutSession() {
 
         />
 
+      </div>
+
+      <div className="mt-3">
+        <FormField
+          label={t.phoneNumber}
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          placeholder={t.phonePlaceholder}
+          value={phone}
+          onChange={(value: string) => setPhone(value.slice(0, DONOR_PHONE_MAX_LENGTH))}
+          disabled={isLoading}
+        />
       </div>
 
 
