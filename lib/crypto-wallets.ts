@@ -39,6 +39,7 @@ export const CRYPTO_WALLETS: CryptoWallet[] = [
   { coin: "USDT", network: "Polygon", networkNote: "Low fee", address: "0x5abb2dbdde10c078210a5ead1bb5d613163c6058" },
   { coin: "USDC", network: "Ethereum (ERC-20)", networkNote: "Higher fee", address: "0x5abb2dbdde10c078210a5ead1bb5d613163c6058" },
   { coin: "USDC", network: "BNB Chain (BEP-20)", networkNote: "Low fee", address: "0x5abb2dbdde10c078210a5ead1bb5d613163c6058" },
+  { coin: "USDC", network: "Solana", networkNote: "Low fee", address: "7HitujjQRjwcD8aiVnUitzuWgZSxvXGcbiF9r6fdgvry" },
   { coin: "BTC", network: "Bitcoin", networkNote: "Mainnet", address: "13rCnCYb5sgtLy4wLuMCx1S9XBJ9HaP1eq" },
   { coin: "ETH", network: "Ethereum (ERC-20)", networkNote: "Higher fee", address: "0x5abb2dbdde10c078210a5ead1bb5d613163c6058" },
   { coin: "ETH", network: "BNB Chain (BEP-20)", networkNote: "Low fee", address: "0x5abb2dbdde10c078210a5ead1bb5d613163c6058" },
