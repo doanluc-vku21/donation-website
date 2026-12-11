@@ -6,6 +6,7 @@ import {
 import { captureMetaCheckoutRequest } from "@/lib/meta/server";
 import { areDonorNamesOptional, isMonthlyOnlyDonationPage } from "@/lib/donation-page-policy";
 import { saveDonationAttempt } from "@/lib/donation-attempt";
+import { normalizeDonorPhone } from "@/lib/donor-phone";
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
 
@@ -79,6 +80,9 @@ type HostedCheckoutBody = {
       string;
 
     email:
+      string;
+
+    phone?:
       string;
 
     displayPublicly:
@@ -408,6 +412,8 @@ export async function POST(
         .toLowerCase() ??
       "";
 
+    const phone = normalizeDonorPhone(donor?.phone);
+
     const namesOptional = areDonorNamesOptional(campaignPath, frequency);
 
     if (!email || (!namesOptional && (!firstName || !lastName))) {
@@ -639,6 +645,8 @@ export async function POST(
 
       donor_email:
         email,
+
+      ...(phone ? { donor_phone: phone } : {}),
 
       display_name:
         displayName,

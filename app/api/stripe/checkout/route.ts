@@ -5,6 +5,7 @@ import {
   NextResponse,
 } from "next/server";
 import { captureMetaCheckoutRequest } from "@/lib/meta/server";
+import { normalizeDonorPhone } from "@/lib/donor-phone";
 import { isMonthlyOnlyDonationPage } from "@/lib/donation-page-policy";
 
 import {
@@ -73,6 +74,7 @@ type ExpressCheckoutBody = {
     firstName?: string;
     lastName?: string;
     email?: string;
+    phone?: string;
   };
 };
 
@@ -547,6 +549,10 @@ export async function POST(
           const email = body.donor?.email?.trim().toLowerCase() ?? "";
           return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
         })(),
+
+      ...(normalizeDonorPhone(body.donor?.phone)
+        ? { donor_phone: normalizeDonorPhone(body.donor?.phone) }
+        : {}),
 
       display_name:
         (() => {

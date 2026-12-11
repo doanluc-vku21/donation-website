@@ -105,6 +105,8 @@ export type UiTranslations = {
   firstName: string;
   lastName: string;
   emailAddress: string;
+  phoneNumber: string;
+  phonePlaceholder: string;
 
   monthlyGift: string;
   oneTimeGift: string;
@@ -132,6 +134,7 @@ export type UiTranslations = {
   errorLastName: string;
   errorEmail: string;
   errorValidEmail: string;
+  errorValidPhone: string;
   errorValidAmount: string;
   errorCheckout: string;
   errorCheckoutTimeout: string;
@@ -339,6 +342,12 @@ const en: UiTranslations = {
   emailAddress:
     "Email address",
 
+  phoneNumber:
+    "Phone number (optional)",
+
+  phonePlaceholder:
+    "+1 202 555 0123",
+
   monthlyGift:
     "Monthly gift",
 
@@ -385,6 +394,9 @@ const en: UiTranslations = {
 
   errorValidEmail:
     "Please enter a valid email address.",
+
+  errorValidPhone:
+    "Please enter a valid phone number, or leave it empty.",
 
   errorValidAmount:
     "Please choose a valid donation amount.",
@@ -613,6 +625,12 @@ const fr: UiTranslations = {
   emailAddress:
     "Adresse e-mail",
 
+  phoneNumber:
+    "Numéro de téléphone (facultatif)",
+
+  phonePlaceholder:
+    "+33 6 12 34 56 78",
+
   monthlyGift:
     "Don mensuel",
 
@@ -659,6 +677,9 @@ const fr: UiTranslations = {
 
   errorValidEmail:
     "Veuillez saisir une adresse e-mail valide.",
+
+  errorValidPhone:
+    "Veuillez saisir un numéro de téléphone valide ou laisser ce champ vide.",
 
   errorValidAmount:
     "Veuillez choisir un montant valide.",
@@ -881,6 +902,12 @@ const de: UiTranslations = {
   emailAddress:
     "E-Mail-Adresse",
 
+  phoneNumber:
+    "Telefonnummer (optional)",
+
+  phonePlaceholder:
+    "+49 151 23456789",
+
   monthlyGift:
     "Monatliche Spende",
 
@@ -927,6 +954,9 @@ const de: UiTranslations = {
 
   errorValidEmail:
     "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+
+  errorValidPhone:
+    "Bitte geben Sie eine gültige Telefonnummer ein oder lassen Sie das Feld leer.",
 
   errorValidAmount:
     "Bitte wählen Sie einen gültigen Spendenbetrag.",
@@ -1149,6 +1179,12 @@ const es: UiTranslations = {
   emailAddress:
     "Correo electrónico",
 
+  phoneNumber:
+    "Teléfono (opcional)",
+
+  phonePlaceholder:
+    "+34 612 345 678",
+
   monthlyGift:
     "Donación mensual",
 
@@ -1195,6 +1231,9 @@ const es: UiTranslations = {
 
   errorValidEmail:
     "Introduce un correo electrónico válido.",
+
+  errorValidPhone:
+    "Introduce un número de teléfono válido o deja el campo vacío.",
 
   errorValidAmount:
     "Elige una cantidad válida.",
@@ -1417,6 +1456,12 @@ const ar: UiTranslations = {
   emailAddress:
     "البريد الإلكتروني",
 
+  phoneNumber:
+    "رقم الهاتف (اختياري)",
+
+  phonePlaceholder:
+    "+971 50 123 4567",
+
   monthlyGift:
     "تبرع شهري",
 
@@ -1463,6 +1508,9 @@ const ar: UiTranslations = {
 
   errorValidEmail:
     "يرجى إدخال بريد إلكتروني صالح.",
+
+  errorValidPhone:
+    "يرجى إدخال رقم هاتف صالح أو ترك الحقل فارغًا.",
 
   errorValidAmount:
     "يرجى اختيار مبلغ تبرع صالح.",
