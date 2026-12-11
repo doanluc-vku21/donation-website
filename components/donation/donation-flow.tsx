@@ -4463,7 +4463,7 @@ function resetCheckoutSession() {
             )}
             <WalletDiagnostics />
 
-            {showDivider && expressAvailable && <div aria-hidden="true" data-testid="wallet-card-divider" className="h-3" />}
+            {showDivider && expressAvailable && <div aria-hidden="true" data-testid="wallet-card-divider" className="h-0" />}
 
           </div>
     );
@@ -6636,7 +6636,7 @@ function resetCheckoutSession() {
 
             className="
 
-              mt-3
+              mt-2
 
               flex
 
@@ -6648,7 +6648,7 @@ function resetCheckoutSession() {
 
               border-[#e7eae6]
 
-              pt-3
+              pt-2
 
             "
 
@@ -6799,11 +6799,11 @@ function resetCheckoutSession() {
 
             group
 
-            mt-3
+            mt-2
 
             flex
 
-            min-h-[50px]
+            min-h-[46px]
 
             w-full
 
@@ -6908,7 +6908,7 @@ function resetCheckoutSession() {
             <button
               type="button"
               onClick={() => setIsCryptoOpen(true)}
-              className="mt-2 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#24543d] bg-white px-4 text-[14px] font-bold text-[#24543d] transition hover:bg-[#f2f7f3]"
+              className="mt-2 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#24543d] bg-white px-4 text-[14px] font-bold text-[#24543d] transition hover:bg-[#f2f7f3]"
             >
               <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-[#f0b90b] text-[11px] font-black text-[#1e2329]">₿</span>
               {getCryptoButtonLabel(locale)}
