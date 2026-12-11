@@ -187,7 +187,7 @@ describe("Apple Pay session loading", () => {
     }
   });
 
-  it("prepares the $100 one-time Gaza wallet before opening and reuses it for the default amount", async () => {
+  it("prepares the $250 one-time Gaza wallet before opening and reuses it for the default amount", async () => {
     navigation.pathname = "/help-gaza";
     const fetch = vi.fn().mockResolvedValue(response("cs_gaza_default"));
     vi.stubGlobal("fetch", fetch);
@@ -199,13 +199,13 @@ describe("Apple Pay session loading", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0][0]).toBe("/api/stripe/express-checkout");
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({
-      amountCents: 10_000, currency: "USD", frequency: "one_time", campaignPath: "/help-gaza",
+      amountCents: 25_000, currency: "USD", frequency: "one_time", campaignPath: "/help-gaza",
     });
 
     openModal();
     await advance(1);
     expect(screen.getByTestId("wallet-session")).toHaveTextContent("cs_gaza_default_secret");
-    expect(screen.getByRole("button", { name: "Pay $100 by Card" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Pay $250 by Card" })).toBeEnabled();
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it("selects the mango seller's recommended $50 gift and sends the new one-time presets to wallet checkout", async () => {
