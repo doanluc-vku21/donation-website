@@ -267,7 +267,7 @@ describe("Apple Pay session loading", () => {
     expect(screen.getByRole("button", { name: /Pay.*Card/ })).toBeEnabled();
   });
 
-  it("accepts empty first and last names on Akram while requiring a valid email before Hosted Checkout", async () => {
+  it("requires first and last names and a valid email on Akram before Hosted Checkout", async () => {
     navigation.pathname = "/akram-shake-1";
     vi.spyOn(console, "error").mockImplementation(() => {});
     const fetch = vi.fn((url: string, init?: RequestInit) => {
@@ -280,11 +280,17 @@ describe("Apple Pay session loading", () => {
     mountModal(); openModal(); await advance(1);
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Pay $50 with Card or Apple Pay" })); });
     await advance(1);
-    expect(screen.getByLabelText("First name")).not.toBeRequired();
-    expect(screen.getByLabelText("Last name")).not.toBeRequired();
+    const first = screen.getByRole("textbox", { name: /First name/ });
+    const last = screen.getByRole("textbox", { name: /Last name/ });
+    expect(first).toBeRequired();
+    expect(last).toBeRequired();
     const email = screen.getByRole("textbox", { name: /Email address/ });
     expect(email).toBeRequired();
-    expect(screen.getByText("First and last names are optional. Email is required.")).toBeInTheDocument();
+    expect(screen.queryByText("First and last names are optional. Email is required.")).not.toBeInTheDocument();
+    act(() => { fireEvent.click(screen.getByRole("button", { name: "Continue to Secure Payment" })); });
+    expect(screen.getByRole("alert")).toHaveTextContent(/first name/i);
+    expect(fetch).not.toHaveBeenCalled();
+    act(() => { fireEvent.change(first, { target: { value: "Ada" } }); fireEvent.change(last, { target: { value: "Lovelace" } }); });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Continue to Secure Payment" })); });
     expect(screen.getByRole("alert")).toHaveTextContent(/email/i);
     expect(fetch).not.toHaveBeenCalled();
@@ -296,7 +302,7 @@ describe("Apple Pay session loading", () => {
     await advance(5);
     const hostedRequest = fetch.mock.calls.find(([url]) => url === "/api/stripe/hosted-checkout");
     expect(hostedRequest).toBeDefined();
-    expect(JSON.parse(String(hostedRequest?.[1]?.body))).toMatchObject({ prepareDonationAttempt: true, frequency: "monthly", donor: { firstName: "", lastName: "", email: "unit@example.com" } });
+    expect(JSON.parse(String(hostedRequest?.[1]?.body))).toMatchObject({ prepareDonationAttempt: true, frequency: "monthly", donor: { firstName: "Ada", lastName: "Lovelace", email: "unit@example.com" } });
     expect(fetch.mock.calls.map(([url]) => url)).toEqual(["/api/stripe/hosted-checkout"]);
     expect(screen.getByRole("alert")).toHaveTextContent("Unit checkout reached");
   });
@@ -311,7 +317,11 @@ describe("Apple Pay session loading", () => {
     mountModal(); openModal(); await advance(1);
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Pay $50 with Card or Apple Pay" })); });
     await advance(1);
-    act(() => { fireEvent.change(screen.getByRole("textbox", { name: /Email address/ }), { target: { value: "unit@example.com" } }); });
+    act(() => {
+      fireEvent.change(screen.getByRole("textbox", { name: /First name/ }), { target: { value: "Ada" } });
+      fireEvent.change(screen.getByRole("textbox", { name: /Last name/ }), { target: { value: "Lovelace" } });
+      fireEvent.change(screen.getByRole("textbox", { name: /Email address/ }), { target: { value: "unit@example.com" } });
+    });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Continue to Secure Payment" })); });
     await advance(29_999);
     expect(screen.getByRole("button", { name: "Opening checkout..." })).toBeDisabled();

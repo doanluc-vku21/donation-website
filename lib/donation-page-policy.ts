@@ -33,7 +33,11 @@ export function isMonthlyOnlyDonationPage(pathname: string | null | undefined): 
     pathname === "/akram-shake-3";
 }
 
+// Meal Support asked on 2026-12-11 for first and last names to be required on
+// every donation page again. Keep the single policy so the form and Hosted
+// Checkout validation stay aligned if a page ever needs optional names again.
 export function areDonorNamesOptional(pathname: string | null | undefined, frequency: DonationFrequency): boolean {
-  return isStandardUpsellDonationPage(pathname) ||
-    (pathname === "/akram-shake-1" && frequency === "monthly");
+  void pathname;
+  void frequency;
+  return false;
 }
