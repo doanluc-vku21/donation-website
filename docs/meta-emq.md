@@ -52,8 +52,10 @@ the payment provider/server IP.
    with real charges. Non-live Stripe sessions are skipped unless a test code
    is configured.
 3. Exercise embedded card checkout, wallet/express checkout, and hosted checkout
-   with an actual ad click if available. Check that `_fbp` is the real Pixel
-   cookie and `_fbc` preserves the actual `fbclid`. Organic visits without
+   with an actual ad click if available. Check that `_fbp` matches the cookie
+   the Pixel uses (the site creates it in Meta's format when the lazily loaded
+   Pixel has not yet done so, and the Pixel then reuses it) and `_fbc`
+   preserves the actual `fbclid`. Organic visits without
    `fbclid` must have no invented `_fbc`.
 4. Complete payment. Confirm Test Events receives browser and server Purchase
    with identical `event_id = purchase_<Stripe Checkout Session ID>`, actual

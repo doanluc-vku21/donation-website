@@ -15,7 +15,7 @@ describe("Meta browser attribution", () => {
   it("preserves a genuine click across navigation and never invents one on organic visits", () => {
     captureMetaAttribution();
     expect(document.cookie).not.toContain("_fbc=");
-    expect(document.cookie).not.toContain("_fbp=");
+    expect(decodeURIComponent(document.cookie)).toMatch(/_fbp=fb\.1\.\d{13}\.\d{10}(;|$)/);
     expect(document.cookie).toContain("_meta_external_id=");
     window.history.replaceState({}, "", "/campaign?fbclid=Click_ABC");
     captureMetaAttribution();
@@ -36,6 +36,12 @@ describe("Meta browser attribution", () => {
     const init = { method: "POST", body: "{}" };
     expect(await metaCheckoutFetch("/api/stripe/checkout", init)).toBe(response);
     expect(fetch).toHaveBeenCalledWith("/api/stripe/checkout", init);
+  });
+  it("keeps an existing Pixel browser ID instead of replacing it", () => {
+    document.cookie = "_fbp=fb.1.1700000000000.1234567890; Path=/";
+    captureMetaAttribution();
+    expect(decodeURIComponent(document.cookie)).toContain("_fbp=fb.1.1700000000000.1234567890");
+    expect(document.cookie.match(/_fbp=/g)).toHaveLength(1);
   });
 });
 
