@@ -4,6 +4,8 @@ import { metaCheckoutFetch } from "@/lib/meta/client";
 import { isValidOptionalDonorPhone } from "@/lib/donor-phone";
 import { buildInternationalPhone, DEFAULT_PHONE_COUNTRY, isPhoneCountry } from "@/lib/phone-country-codes";
 import { PhoneField } from "./phone-field";
+import { CryptoDonationModal, getCryptoButtonLabel } from "./crypto-donation-modal";
+import { isCryptoDonationEnabled } from "@/lib/crypto-wallets";
 import { requestExpressCheckout } from "@/lib/stripe/express-checkout-client";
 import { areDonorNamesOptional, getDonationPageMinimumUsdCents, isMonthlyOnlyDonationPage, isStandardUpsellDonationPage, sortsDonationOptionsDescending } from "@/lib/donation-page-policy";
 import { getExpressCheckoutKey } from "@/lib/stripe/express-checkout-key";
@@ -378,6 +380,8 @@ export function DonationFlow({
   });
 
 
+
+  const [isCryptoOpen, setIsCryptoOpen] = useState(false);
 
   const exchangeRate =
 
@@ -7019,6 +7023,27 @@ function resetCheckoutSession() {
           }
 
         </SecureText>
+
+        {frequency === "one_time" && hasValidAmount && isCryptoDonationEnabled() && (
+          <>
+            <button
+              type="button"
+              onClick={() => setIsCryptoOpen(true)}
+              className="mt-2 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[14px] border border-[#24543d] bg-white px-4 text-[14px] font-bold text-[#24543d] transition hover:bg-[#f2f7f3]"
+            >
+              <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-[#f0b90b] text-[11px] font-black text-[#1e2329]">₿</span>
+              {getCryptoButtonLabel(locale)}
+            </button>
+            <CryptoDonationModal
+              open={isCryptoOpen}
+              onClose={() => setIsCryptoOpen(false)}
+              amountMinor={buttonTotal}
+              currency={currency}
+              exchangeRate={exchangeRate}
+              locale={locale}
+            />
+          </>
+        )}
 
         {!isHostedCheckoutPage &&
 

@@ -12,6 +12,12 @@ type ThankYouTranslations = {
   returnToCampaign:
     string;
 
+  cryptoDonation:
+    string;
+
+  cryptoThankYouText:
+    string;
+
   paymentConfirmed:
     string;
 
@@ -85,6 +91,12 @@ const translations:
     returnToCampaign:
       "Return to campaign",
 
+    cryptoDonation:
+      "Crypto donation",
+
+    cryptoThankYouText:
+      "Your crypto gift will bring food and hope to families in Gaza. Thank you for your generosity.",
+
     paymentConfirmed:
       "Payment confirmed",
 
@@ -152,6 +164,12 @@ const translations:
 
     returnToCampaign:
       "Retour à la campagne",
+
+    cryptoDonation:
+      "Don en crypto",
+
+    cryptoThankYouText:
+      "Votre don en crypto apportera nourriture et espoir aux familles de Gaza. Merci pour votre générosité.",
 
     paymentConfirmed:
       "Paiement confirmé",
@@ -221,6 +239,12 @@ const translations:
     returnToCampaign:
       "Zur Kampagne zurückkehren",
 
+    cryptoDonation:
+      "Krypto-Spende",
+
+    cryptoThankYouText:
+      "Ihre Krypto-Spende bringt Familien in Gaza Nahrung und Hoffnung. Vielen Dank für Ihre Großzügigkeit.",
+
     paymentConfirmed:
       "Zahlung bestätigt",
 
@@ -289,6 +313,12 @@ const translations:
     returnToCampaign:
       "Volver a la campaña",
 
+    cryptoDonation:
+      "Donación en cripto",
+
+    cryptoThankYouText:
+      "Tu donación en cripto llevará alimento y esperanza a las familias de Gaza. Gracias por tu generosidad.",
+
     paymentConfirmed:
       "Pago confirmado",
 
@@ -356,6 +386,12 @@ const translations:
 
     returnToCampaign:
       "العودة إلى الحملة",
+
+    cryptoDonation:
+      "تبرع بالعملات الرقمية",
+
+    cryptoThankYouText:
+      "سيجلب تبرعك بالعملات الرقمية الطعام والأمل للعائلات في غزة. شكرًا لكرمك.",
 
     paymentConfirmed:
       "تم تأكيد الدفع",

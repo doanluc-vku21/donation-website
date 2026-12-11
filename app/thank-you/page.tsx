@@ -23,6 +23,7 @@ import {
 } from "@/lib/money";
 
 import {
+  getDirection,
   isLocale,
   type Locale,
 } from "@/lib/i18n";
@@ -39,6 +40,8 @@ import {
 type ThankYouPageProps = {
   searchParams: Promise<{
     session_id?: string;
+    method?: string;
+    lang?: string;
   }>;
 };
 
@@ -59,6 +62,45 @@ export default async function ThankYouPage({
 
   const sessionId =
     params.session_id;
+
+  // =========================================================
+  // CRYPTO (unverified wallet transfer)
+  // Crypto gifts go straight to the organization's wallet and are not
+  // checked, so this page never sends a Meta event or an email.
+  // =========================================================
+
+  if (!sessionId && params.method === "crypto") {
+    const locale: Locale = isLocale(params.lang) ? params.lang : "en";
+    const t = getThankYouTranslations(locale);
+
+    return (
+      <main className="grid min-h-screen place-items-center bg-[radial-gradient(circle_at_top,#dce9ff,transparent_36%),var(--page)] px-5 py-12">
+        <section
+          dir={getDirection(locale)}
+          className="w-full max-w-xl rounded-[32px] border border-[var(--border)] bg-white p-7 text-center shadow-[0_28px_90px_rgba(20,43,78,.13)] sm:p-11"
+        >
+          <span className="mx-auto grid size-16 place-items-center rounded-full bg-[var(--success-soft)] text-[var(--success)]">
+            <Heart aria-hidden="true" className="size-8" />
+          </span>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[.18em] text-[var(--accent)]">
+            {t.cryptoDonation}
+          </p>
+          <h1 className="mt-3 text-4xl font-semibold tracking-[-.04em]">
+            {t.thankYou}.
+          </h1>
+          <p className="mt-4 text-lg leading-8 text-[var(--muted)]">
+            {t.cryptoThankYouText}
+          </p>
+          <Link
+            href="/"
+            className="mt-7 inline-flex min-h-12 items-center justify-center rounded-2xl bg-[var(--accent)] px-6 font-semibold text-white"
+          >
+            {t.returnToCampaign}
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   // =========================================================
   // NO SESSION ID
