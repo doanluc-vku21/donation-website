@@ -12,6 +12,7 @@ import {
 } from "@/lib/stripe/server";
 
 import { saveDonationAttempt, type DonationAttemptBody } from "@/lib/donation-attempt";
+import { normalizeDonorPhone } from "@/lib/donor-phone";
 
 type AttachAttemptBody = {
   attemptId?:
@@ -24,6 +25,7 @@ type AttachAttemptBody = {
     firstName?: string;
     lastName?: string;
     email?: string;
+    phone?: string;
     displayPublicly?: boolean;
   };
 };
@@ -156,6 +158,7 @@ export async function PATCH(
     const donorLastName = (bodyLastName || attempt?.last_name || "").trim();
     const candidateEmail = (bodyEmail || attempt?.email || "").trim().toLowerCase();
     const donorEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidateEmail) ? candidateEmail : "";
+    const donorPhone = normalizeDonorPhone(body.donor?.phone);
     const isAnonymous = typeof body.donor?.displayPublicly === "boolean"
       ? !body.donor.displayPublicly
       : undefined;
@@ -176,6 +179,7 @@ export async function PATCH(
             ...(donorFirstName ? { donor_first_name: donorFirstName } : {}),
             ...(donorLastName ? { donor_last_name: donorLastName } : {}),
             ...(donorEmail ? { donor_email: donorEmail } : {}),
+            ...(donorPhone ? { donor_phone: donorPhone } : {}),
             ...(displayName ? { display_name: displayName } : {}),
             ...(isAnonymous !== undefined ? { is_anonymous: isAnonymous ? "true" : "false" } : {}),
           },
