@@ -223,7 +223,7 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
   const thankYouHref = `/thank-you?method=crypto&lang=${locale}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[1000] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
