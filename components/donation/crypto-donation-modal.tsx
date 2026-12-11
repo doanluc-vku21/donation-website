@@ -230,35 +230,35 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
         aria-labelledby="crypto-donation-title"
         dir={getDirection(locale)}
         onClick={event => event.stopPropagation()}
-        className="flex max-h-[94vh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[22px] bg-[#1e2329] text-[#eaecef] shadow-2xl sm:rounded-[22px]"
+        className="flex max-h-[92dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[22px] bg-[#1e2329] text-[#eaecef] shadow-2xl sm:rounded-[22px]"
       >
-        <div className="flex items-center gap-3 border-b border-[#2b3139] px-5 py-4">
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f0b90b] text-[#1e2329]">
+        <div className="flex items-center gap-3 border-b border-[#2b3139] px-4 py-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[#f0b90b] text-[#1e2329]">
             <Coins aria-hidden="true" className="size-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="crypto-donation-title" className="text-[17px] font-bold">{t.title}</h2>
-            <p className="text-[13px] text-[#848e9c]">{t.subtitle}</p>
+            <h2 id="crypto-donation-title" className="text-[16px] font-bold">{t.title}</h2>
+            <p className="text-[12px] text-[#848e9c]">{t.subtitle}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t.close} className="grid size-9 place-items-center rounded-full text-[#848e9c] hover:bg-[#2b3139] hover:text-white">
             <X aria-hidden="true" className="size-5" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5">
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 px-4 py-3.5">
+        <div className="flex-1 space-y-3.5 overflow-y-auto px-4 py-4">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 px-3.5 py-2.5">
             <div>
               <p className="text-[12px] text-[#848e9c]">{t.gift}</p>
-              <p dir="ltr" className="text-[18px] font-bold">{gift}</p>
+              <p dir="ltr" className="text-[16px] font-bold">{gift}</p>
             </div>
             <div className="text-end">
               <p className="text-[12px] font-semibold text-[#f0b90b]">{t.toTransfer}</p>
-              <p dir="ltr" className="text-[18px] font-bold text-[#f0b90b]">{cryptoAmount ? `${cryptoAmount} ${coin.name}` : "—"}</p>
+              <p dir="ltr" className="text-[16px] font-bold text-[#f0b90b]">{cryptoAmount ? `${cryptoAmount} ${coin.name}` : "—"}</p>
             </div>
           </div>
 
           <div>
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[.08em] text-[#848e9c]">{t.selectCrypto}</p>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#848e9c]">{t.selectCrypto}</p>
             <div role="radiogroup" aria-label={t.selectCrypto} className="grid grid-cols-4 gap-2">
               {coins.map(item => {
                 const selected = item.id === coin.id;
@@ -269,7 +269,7 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
                     role="radio"
                     aria-checked={selected}
                     onClick={() => selectCoin(item.id)}
-                    className={`rounded-xl border px-2 py-3 text-[14px] font-bold transition ${selected ? "border-[#f0b90b] bg-[#f0b90b]/10 text-[#f0b90b]" : "border-[#2b3139] bg-[#2b3139] text-[#eaecef] hover:border-[#474d57]"}`}
+                    className={`rounded-xl border px-2 py-2 text-[13px] font-bold transition ${selected ? "border-[#f0b90b] bg-[#f0b90b]/10 text-[#f0b90b]" : "border-[#2b3139] bg-[#2b3139] text-[#eaecef] hover:border-[#474d57]"}`}
                   >
                     {item.name}
                   </button>
@@ -279,7 +279,7 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
           </div>
 
           <div>
-            <p className="mb-2 text-[12px] font-semibold uppercase tracking-[.08em] text-[#848e9c]">{t.network}</p>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[.08em] text-[#848e9c]">{t.network}</p>
             <div role="radiogroup" aria-label={t.network} className="grid grid-cols-2 gap-2">
               {coinWallets.map((item, index) => {
                 const selected = item === wallet;
@@ -290,9 +290,9 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setWalletIndex(index)}
-                    className={`rounded-xl border px-3 py-2.5 text-start transition ${selected ? "border-[#f0b90b] bg-[#f0b90b]/10" : "border-[#2b3139] bg-[#2b3139] hover:border-[#474d57]"}`}
+                    className={`rounded-xl border px-3 py-1.5 text-start transition ${selected ? "border-[#f0b90b] bg-[#f0b90b]/10" : "border-[#2b3139] bg-[#2b3139] hover:border-[#474d57]"}`}
                   >
-                    <span className={`block text-[13px] font-bold ${selected ? "text-[#f0b90b]" : "text-[#eaecef]"}`}>{item.network}</span>
+                    <span className={`block text-[12px] font-bold ${selected ? "text-[#f0b90b]" : "text-[#eaecef]"}`}>{item.network}</span>
                     <span className="block text-[11px] text-[#848e9c]">{item.networkNote}</span>
                   </button>
                 );
@@ -300,30 +300,26 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#2b3139] bg-[#2b3139]/40 p-4">
-            <div className="rounded-xl bg-white p-3">
-              <QRCodeSVG value={wallet.address} size={180} level="M" />
+          <div className="flex items-center gap-3 rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 p-3">
+            <div className="shrink-0 rounded-lg bg-white p-1.5" title={t.scan}>
+              <QRCodeSVG value={wallet.address} size={104} level="M" />
             </div>
-            <p className="text-[12px] text-[#848e9c]">{t.scan}</p>
-          </div>
-
-          <div className="rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 px-4 py-3">
-            <p className="text-[12px] text-[#848e9c]">{t.address} · {wallet.network}</p>
-            <div className="mt-1.5 flex items-center gap-3">
-              <p dir="ltr" className="min-w-0 flex-1 break-all font-mono text-[13px]">{wallet.address}</p>
-              <button type="button" onClick={() => copyText(wallet.address, "address")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#474d57] px-3 py-1.5 text-[13px] font-semibold hover:bg-[#5e6673]">
-                {copied === "address" ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
+            <div className="min-w-0 flex-1">
+              <p className="text-[11px] text-[#848e9c]">{t.address} · {wallet.network}</p>
+              <p dir="ltr" className="mt-1 break-all font-mono text-[12px] leading-[1.35]">{wallet.address}</p>
+              <button type="button" onClick={() => copyText(wallet.address, "address")} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#474d57] px-3 py-1.5 text-[12px] font-semibold hover:bg-[#5e6673]">
+                {copied === "address" ? <Check aria-hidden="true" className="size-3.5" /> : <Copy aria-hidden="true" className="size-3.5" />}
                 {copied === "address" ? t.copied : t.copy}
               </button>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 px-4 py-3">
-            <p className="text-[12px] text-[#848e9c]">{t.exactAmount}</p>
-            <div className="mt-1.5 flex items-center gap-3">
-              <p dir="ltr" className="min-w-0 flex-1 font-mono text-[15px] font-bold">{cryptoAmount ? `${cryptoAmount} ${coin.name}` : t.priceUnavailable}</p>
+          <div className="rounded-2xl border border-[#2b3139] bg-[#2b3139]/60 px-3.5 py-2.5">
+            <p className="text-[11px] text-[#848e9c]">{t.exactAmount}</p>
+            <div className="mt-1 flex items-center gap-3">
+              <p dir="ltr" className="min-w-0 flex-1 font-mono text-[14px] font-bold">{cryptoAmount ? `${cryptoAmount} ${coin.name}` : t.priceUnavailable}</p>
               {cryptoAmount && (
-                <button type="button" onClick={() => copyText(cryptoAmount, "amount")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#474d57] px-3 py-1.5 text-[13px] font-semibold hover:bg-[#5e6673]">
+                <button type="button" onClick={() => copyText(cryptoAmount, "amount")} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#474d57] px-3 py-1.5 text-[12px] font-semibold hover:bg-[#5e6673]">
                   {copied === "amount" ? <Check aria-hidden="true" className="size-4" /> : <Copy aria-hidden="true" className="size-4" />}
                   {copied === "amount" ? t.copied : t.copyAmount}
                 </button>
@@ -331,14 +327,14 @@ export function CryptoDonationModal({ open, onClose, amountMinor, currency, exch
             </div>
           </div>
 
-          <p className="flex gap-2.5 rounded-2xl border border-[#f0b90b]/30 bg-[#f0b90b]/10 px-4 py-3 text-[13px] leading-5 text-[#f0b90b]">
+          <p className="flex gap-2 rounded-2xl border border-[#f0b90b]/30 bg-[#f0b90b]/10 px-3.5 py-2.5 text-[12px] leading-[1.45] text-[#f0b90b]">
             <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span>{t.warning.replace("{coin}", coin.name).replace("{network}", wallet.network)}</span>
           </p>
         </div>
 
-        <div className="space-y-2 border-t border-[#2b3139] px-5 py-4">
-          <a href={thankYouHref} className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#f0b90b] px-4 text-[15px] font-bold text-[#1e2329] hover:bg-[#f8d12f]">
+        <div className="space-y-1 border-t border-[#2b3139] px-4 py-3">
+          <a href={thankYouHref} className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#f0b90b] px-4 text-[15px] font-bold text-[#1e2329] hover:bg-[#f8d12f]">
             <Check aria-hidden="true" className="size-4" />
             {t.transferred}
           </a>
