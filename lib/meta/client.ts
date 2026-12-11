@@ -37,7 +37,16 @@ export function captureMetaAttribution() {
     if (!readCookie("_meta_external_id")) {
       writeCookie("_meta_external_id", crypto.randomUUID());
     }
-    // _fbp is read from the actual Pixel cookie by the checkout API.
+    // The Pixel SDK loads after window load (lazyOnload), so a donor can start
+    // checkout, or the wallet warm-up can create a session, before the Pixel
+    // has written _fbp. Create it in Meta's documented format
+    // (fb.<subdomainIndex>.<creationTimeMs>.<random>), as Meta's CAPI
+    // Parameter Builder does. The Pixel reuses an existing _fbp, so browser and
+    // server events still carry the same browser ID. Never overwrite one.
+    if (!readCookie("_fbp")) {
+      const random = crypto.getRandomValues(new Uint32Array(1))[0] % 9_000_000_000 + 1_000_000_000;
+      writeCookie("_fbp", `fb.1.${Date.now()}.${random}`);
+    }
   } catch {
     // Storage may be unavailable in restricted browsers.
   }
