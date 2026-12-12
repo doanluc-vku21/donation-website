@@ -866,6 +866,60 @@ async function deliverCheckoutPurchase(
   if (failures.length) throw new AggregateError(failures.map(failure => failure.reason), "Meta delivery failed for both Pixels.");
 }
 
+/*
+ * Wallet and card checkouts collect the donor's name and optional phone on our
+ * form, so Stripe only keeps them in Checkout Session metadata. Copy them onto
+ * the Stripe Customer (only filling empty fields) and the PaymentIntent so they
+ * show on the payment and customer pages in the Stripe Dashboard. Best-effort:
+ * a failure here must never block accounting, receipts, or Meta delivery.
+ */
+async function copyDonorDetailsToStripe({
+  customerId,
+  paymentIntentId,
+  firstName,
+  lastName,
+  phone,
+}: {
+  customerId: string | null;
+  paymentIntentId: string | null;
+  firstName: string;
+  lastName: string;
+  phone: string | null;
+}) {
+  const name = [firstName === "Donor" ? "" : firstName, lastName]
+    .map(part => part.trim())
+    .filter(Boolean)
+    .join(" ");
+
+  if (!name && !phone) return;
+
+  try {
+    if (customerId) {
+      const customer = await stripe.customers.retrieve(customerId);
+
+      if (!customer.deleted) {
+        const update: Stripe.CustomerUpdateParams = {};
+        if (name && !customer.name) update.name = name;
+        if (phone && !customer.phone) update.phone = phone;
+        if (Object.keys(update).length > 0) {
+          await stripe.customers.update(customerId, update);
+        }
+      }
+    }
+
+    if (paymentIntentId) {
+      await stripe.paymentIntents.update(paymentIntentId, {
+        metadata: {
+          ...(name ? { donor_name: name } : {}),
+          ...(phone ? { donor_phone: phone } : {}),
+        },
+      });
+    }
+  } catch (error) {
+    console.warn("Unable to copy donor details to Stripe:", error);
+  }
+}
+
 async function handleCheckoutSessionCompleted(
   session:
     Stripe.Checkout.Session,
@@ -1310,6 +1364,14 @@ async function handleCheckoutSessionCompleted(
     "string"
       ? session.customer
       : null;
+
+  await copyDonorDetailsToStripe({
+    customerId: stripeCustomerId,
+    paymentIntentId,
+    firstName,
+    lastName,
+    phone,
+  });
 
   /*
    * IMPORTANT:
