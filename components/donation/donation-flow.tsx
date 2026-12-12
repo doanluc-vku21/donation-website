@@ -7309,7 +7309,7 @@ function resetCheckoutSession() {
         <PhoneField
           label={t.phoneNumber}
           countryLabel={t.phoneCountryCode}
-          placeholder={t.phonePlaceholder}
+          placeholder=""
           locale={locale}
           country={phoneCountry}
           onCountryChange={(country: string) => {
