@@ -28,7 +28,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://api.stripe.com" crossOrigin="anonymous" />
         <Script id="apple-pay-sdk-preload" strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: applePayBootstrapScript }} />
-        {/* Meta Pixel Code — queue immediately, load the SDK after window load. */}
+        {/* Meta Pixel Code — queue immediately, load the SDK right after hydration. */}
         <Script
           id="meta-pixel"
           strategy="beforeInteractive"
@@ -36,7 +36,7 @@ export default function RootLayout({
         />
         <Script
           id="meta-pixel-loader"
-          strategy="lazyOnload"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{ __html: metaPixelLoaderScript }}
         />
         {/* End Meta Pixel Code */}
