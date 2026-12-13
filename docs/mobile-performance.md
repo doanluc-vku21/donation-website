@@ -223,3 +223,24 @@ needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`) and `donation-panel.test.tsx` (3).
 `npm run build` completes once placeholder Stripe, Supabase and Sanity values
 are supplied for a local compile; no Stripe, Supabase or Sanity request is made
 by that build.
+
+## Follow-up: ad landing views and shared campaign cache (2026-12-13)
+
+Meta reported a landing-page-view rate of only 38–51% on the `/help-gaza` ad
+sets (cohort median about 86%). A desktop run of the live page measured the
+first HTML response at 1.65 s on a cold request and about 0.3 s on warm ones,
+first paint at 2.49 s, and the Pixel `PageView` request at 3.77 s.
+
+1. `getCampaignBySlug` now reads through `unstable_cache` (30 s, tags
+   `campaign` and `campaign:<slug>`), shared across server instances, in front
+   of the existing 15 s per-instance cache. Fresh instances no longer wait for
+   the five Supabase round trips before sending HTML; stale entries are served
+   while they refresh in the background, and errors are not cached.
+2. The Pixel SDK loader moved from `lazyOnload` to `afterInteractive`. It still
+   stays out of the initial HTML and starts after hydration, so it no longer
+   waits for the window `load` event and an idle callback before `PageView`
+   is sent.
+
+Validation: not run here (no `node_modules` and no package network in this
+environment); run `npm run typecheck`, `npm run lint -- --max-warnings 0` and
+`npm test` before merging.

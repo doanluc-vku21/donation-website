@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { isCurrency } from "@/lib/currency";
 import { formatRelativeTime } from "@/lib/relative-time";
 
@@ -432,6 +433,29 @@ async function loadCampaignBySlug(
   };
 }
 
+/*
+ * Shared across every server instance (Vercel Data Cache). The per-instance
+ * cache below only helps a warm instance; ad traffic lands on many fresh
+ * instances, and each one used to wait for five Supabase round trips
+ * (about 1.3 s measured on /help-gaza) before sending any HTML. A shared entry
+ * is served immediately and refreshed in the background once it is older than
+ * the window, so visitors no longer wait on Supabase. Errors are not cached.
+ */
+const SHARED_CAMPAIGN_CACHE_SECONDS = 30;
+
+function loadSharedCampaignBySlug(
+  slug: string,
+): Promise<Campaign | null> {
+  return unstable_cache(
+    () => loadCampaignBySlug(slug),
+    ["campaign-by-slug", slug],
+    {
+      revalidate: SHARED_CAMPAIGN_CACHE_SECONDS,
+      tags: ["campaign", `campaign:${slug}`],
+    },
+  )();
+}
+
 const CAMPAIGN_CACHE_TTL_MS =
   15_000;
 
@@ -486,7 +510,7 @@ export async function getCampaignBySlug(
   ) {
     try {
       const value =
-        await loadCampaignBySlug(
+        await loadSharedCampaignBySlug(
           slug,
         );
 

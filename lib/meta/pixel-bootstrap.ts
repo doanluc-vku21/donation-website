@@ -22,8 +22,11 @@ fbq('track', 'PageView');
 `;
 
 // 246 KB of Pixel SDK plus remote configuration used to compete with the first
-// paint and hydration wave on slow mobile connections. Load it after the window
-// load event instead; the queue above keeps every event.
+// paint and hydration wave on slow mobile connections, so it is not in the
+// initial HTML. It loads right after hydration (afterInteractive), not after
+// the window load event: waiting for load and an idle callback fired PageView
+// about 3.8 s after the click even on desktop, and Meta only counts a landing
+// page view once the SDK sends it. The queue above keeps every event.
 export const metaPixelLoaderScript = `!function(w, d){
   if (w.__metaPixelSdkRequested) return;
   w.__metaPixelSdkRequested = true;

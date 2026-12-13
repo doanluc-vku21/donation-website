@@ -37,7 +37,7 @@ export function captureMetaAttribution() {
     if (!readCookie("_meta_external_id")) {
       writeCookie("_meta_external_id", crypto.randomUUID());
     }
-    // The Pixel SDK loads after window load (lazyOnload), so a donor can start
+    // The Pixel SDK loads after hydration (afterInteractive), so a donor can start
     // checkout, or the wallet warm-up can create a session, before the Pixel
     // has written _fbp. Create it in Meta's documented format
     // (fb.<subdomainIndex>.<creationTimeMs>.<random>), as Meta's CAPI
