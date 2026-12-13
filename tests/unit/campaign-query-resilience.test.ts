@@ -39,6 +39,8 @@ function builder(terminal: () => Result) {
 }
 
 vi.mock("server-only", () => ({}));
+// Outside a Next.js server the shared data cache is unavailable; pass through.
+vi.mock("next/cache", () => ({ unstable_cache: (fn: () => unknown) => fn }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: () => ({
     from: (table: string) => {
